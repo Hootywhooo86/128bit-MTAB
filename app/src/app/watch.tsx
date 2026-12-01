@@ -238,10 +238,9 @@ export default function WatchScreen() {
   const started = startedFor === item?.key;
 
   // The top bar (back, title, CC) gets out of the way while the video plays: it shows while
-  // loading, for a few seconds after the start, when paused, in menus, and whenever the
-  // player's own controls are up (tap the video).
+  // loading, for a few seconds after the start, when paused (tap the video, then pause), and
+  // in menus.
   const { isPlaying } = useEvent(player, 'playingChange', { isPlaying: player.playing });
-  const [controlsShown, setControlsShown] = useState(false);
   const [quietFor, setQuietFor] = useState<string | null>(null);
   useEffect(() => {
     if (!started || !item) return;
@@ -250,7 +249,7 @@ export default function WatchScreen() {
     return () => clearTimeout(t);
   }, [started, item]);
   const topBar =
-    Platform.OS === 'web' || !started || quietFor !== item?.key || controlsShown || !isPlaying || sheetOpen;
+    Platform.OS === 'web' || !started || quietFor !== item?.key || !isPlaying || sheetOpen;
   const failed = status === 'error';
   useEffect(() => {
     if (!fallbackFor || started) return;
@@ -736,10 +735,6 @@ export default function WatchScreen() {
         onPictureInPictureStart={() => setInPip(true)}
         onPictureInPictureStop={() => setInPip(false)}
         fullscreenOptions={{ enable: true }}
-        // Patched in (patches/expo-video): the player's controls appeared or went away.
-        {...({
-          onControlsVisibilityChange: (e: { nativeEvent: { visible: boolean } }) => setControlsShown(e.nativeEvent.visible),
-        } as object)}
       />
       {/* In picture-in-picture only the video shows; our buttons would crowd the small window. */}
       {inPip ? null : (
