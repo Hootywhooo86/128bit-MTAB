@@ -18,10 +18,22 @@ class WidgetActionActivity : Activity() {
     val action = intent?.action ?: PlayWidget.ACTION_TOGGLE
     val module = PlayWidgetModule.live
     if (module != null && module.observing) {
+      // The app is running: it plays/pauses without opening. If it doesn't answer (Android put
+      // it to sleep), open it instead and resume the book.
+      val sent = System.currentTimeMillis()
       module.emit(action)
-      Handler(Looper.getMainLooper()).postDelayed({ finish() }, 800)
+      Handler(Looper.getMainLooper()).postDelayed({
+        if (module.lastAck < sent) openApp()
+        finish()
+      }, 800)
       return
     }
+    openApp()
+    finish()
+  }
+
+  /** Opens the app on the last book, playing (or just the app when there's none yet). */
+  private fun openApp() {
     val key = getSharedPreferences(PlayWidget.PREFS, MODE_PRIVATE).getString("key", null)
     val open = if (key != null) {
       Intent(Intent.ACTION_VIEW, Uri.parse("bit128://open?kind=book&play=1&key=" + Uri.encode(key))).setPackage(packageName)
@@ -34,7 +46,6 @@ class WidgetActionActivity : Activity() {
     } catch (_: Exception) {
       packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
-    finish()
   }
 
   override fun finish() {

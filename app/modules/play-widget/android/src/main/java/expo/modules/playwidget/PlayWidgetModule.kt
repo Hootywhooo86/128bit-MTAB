@@ -18,6 +18,9 @@ class PlayWidgetModule : Module() {
 
   @Volatile var observing = false
 
+  /** When the app last confirmed a widget tap (it can be alive but asleep after a while). */
+  @Volatile var lastAck = 0L
+
   fun emit(action: String) = sendEvent("widgetAction", mapOf("action" to action))
 
   override fun definition() = ModuleDefinition {
@@ -28,6 +31,9 @@ class PlayWidgetModule : Module() {
     OnDestroy { if (live === this@PlayWidgetModule) live = null }
     OnStartObserving { observing = true }
     OnStopObserving { observing = false }
+
+    /** The app got the widget tap and is handling it. */
+    Function("ack") { lastAck = System.currentTimeMillis() }
 
     /** What's playing (or was last): the widgets redraw; a new cover is fetched in the background. */
     Function("update") { key: String, title: String, subtitle: String?, cover: String?, playing: Boolean, accent: Int ->

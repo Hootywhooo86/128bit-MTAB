@@ -13,6 +13,8 @@ export type WidgetAction = 'toggle' | 'back' | 'forward';
 type Native = {
   update(key: string, title: string, subtitle: string | null, cover: string | null, playing: boolean, accent: number): void;
   addListener(event: 'widgetAction', fn: (e: { action: WidgetAction }) => void): { remove(): void };
+  /** Tells the widget the tap arrived (or it opens the app instead). Missing in older builds. */
+  ack?(): void;
 };
 
 const widget = requireOptionalNativeModule<Native>('PlayWidget');
@@ -38,6 +40,9 @@ export async function updateWidget(w: { key: string; title: string; subtitle?: s
 }
 
 export function onWidgetAction(fn: (action: WidgetAction) => void) {
-  const sub = widget?.addListener('widgetAction', (e) => fn(e.action));
+  const sub = widget?.addListener('widgetAction', (e) => {
+    widget?.ack?.();
+    fn(e.action);
+  });
   return () => sub?.remove();
 }
