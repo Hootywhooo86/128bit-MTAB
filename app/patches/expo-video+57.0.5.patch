@@ -43,11 +43,32 @@ index 71b8501..c1c70f4 100644
          .get { ref: VideoPlayer ->
            runBlocking(appContext.mainQueue.coroutineContext) {
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-index 8bae522..7a57010 100644
+index 8bae522..759bffe 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
-@@ -63,6 +63,9 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
-   private var renderersFactory = DefaultRenderersFactory(context)
+@@ -60,9 +60,29 @@ import kotlin.time.DurationUnit
+ @UnstableApi
+ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSource?, playerBuilderOptions: expo.modules.video.records.PlayerBuilderOptions? = null) : AutoCloseable, SharedObject(appContext), IntervalUpdateEmitter {
+   // This improves the performance of playing DRM-protected content
+-  private var renderersFactory = DefaultRenderersFactory(context)
++  // 128bitPlay: FFmpeg for audio only. Media3 also has an FFmpeg *video* renderer, and with
++  // extensions preferred it would decode the picture in software, which shows a black screen.
++  // Video always uses the phone's own (hardware) decoders.
++  private var renderersFactory = object : DefaultRenderersFactory(context) {
++    override fun buildVideoRenderers(
++      context: Context,
++      extensionRendererMode: Int,
++      mediaCodecSelector: androidx.media3.exoplayer.mediacodec.MediaCodecSelector,
++      enableDecoderFallback: Boolean,
++      eventHandler: android.os.Handler,
++      eventListener: androidx.media3.exoplayer.video.VideoRendererEventListener,
++      allowedVideoJoiningTimeMs: Long,
++      out: java.util.ArrayList<androidx.media3.exoplayer.Renderer>
++    ) = super.buildVideoRenderers(
++      context, EXTENSION_RENDERER_MODE_OFF, mediaCodecSelector, enableDecoderFallback,
++      eventHandler, eventListener, allowedVideoJoiningTimeMs, out
++    )
++  }
      .forceEnableMediaCodecAsynchronousQueueing()
      .setEnableDecoderFallback(true)
 +    // 128bitPlay: decode audio with FFmpeg first, so Dolby/DTS tracks play even where the
@@ -56,7 +77,7 @@ index 8bae522..7a57010 100644
    private val listeners: MutableList<WeakReference<VideoPlayerListener>> = mutableListOf()
    private val currentVideoViewRef = MutableWeakReference<VideoView?>(null) { new, old ->
      sendEvent(PlayerEvent.TargetViewChanged(new, old))
-@@ -86,6 +89,22 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -86,6 +106,22 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
        }
      }.build()
  
@@ -79,7 +100,7 @@ index 8bae522..7a57010 100644
    internal val firstFrameEventGenerator: FirstFrameEventGenerator
    val serviceConnection = PlaybackServiceConnection(WeakReference(this), appContext)
    var mediaSession: MediaSession = buildBasicMediaSession(context, player)
-@@ -399,14 +418,14 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
+@@ -399,14 +435,14 @@ class VideoPlayer(val context: Context, appContext: AppContext, source: VideoSou
     * Used to notify the player that is has been disconnected from the player view by another player.
     */
    fun hasBeenDisconnectedFromVideoView() {
