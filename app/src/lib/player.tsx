@@ -136,6 +136,10 @@ let listenedSeconds = 0;
 /** Listening sittings (lib/sessions.ts): when we last looked, and whether it was playing. */
 let lastSample = 0;
 let lastPlaying = false;
+/** When the book was last heard playing (stale TorBox links: see resume). */
+let lastPlayingAt = 0;
+/** TorBox stream links stop working after a while: past this long paused, fetch a fresh one. */
+const STALE_LINK_MS = 30 * 60_000;
 /** Right after a resume seek the position is still settling: don't record it yet. */
 let settleUntil = 0;
 let lastLockKey = '';
@@ -190,7 +194,7 @@ function getAudio(): AudioPlayer {
     }
     if (action === 'toggle') {
       if (a.playing) a.pause();
-      else a.play();
+      else await resume();
       return;
     }
     const prefs = await readPrefs();
@@ -212,6 +216,7 @@ function onStatus(s: AudioStatus) {
     settleUntil = Date.now() + 1500;
   }
   if (!book) return;
+  if (s.playing) lastPlayingAt = Date.now();
   if (s.didJustFinish) {
     // The file ended: its last second is where this part of the sitting stopped.
     listenSample({ pos: s.duration || s.currentTime, dur: s.duration });
@@ -424,6 +429,8 @@ async function loadChapter(target: PlayableBook, index: number, startAt = 0, aut
     const uri = await chapterUrl(target.key, chapter);
     pendingSeek = startAt > 0 ? startAt : null;
     p.replace({ uri });
+    // A fresh link (see resume).
+    lastPlayingAt = Date.now();
     p.setPlaybackRate(state.rate);
     // Opening a book from the library just shows where you are; it plays when you tap Play.
     if (autoPlay) p.play();
@@ -458,12 +465,17 @@ async function loadChapter(target: PlayableBook, index: number, startAt = 0, aut
 async function playBook(nextBook: PlayableBook, chapter?: number, autoPlay = true) {
   if (autoPlay) askBackgroundPlaybackOnce().catch(() => {});
   // No cover (e.g. a TorBox download)? Find one, for the app and the lock screen.
+  // Looked up alongside, so playing never waits on it (the widget's Play used to).
   if (!nextBook.cover) {
-    const cover = await Promise.race([
-      findCover(nextBook.title, nextBook.author),
-      new Promise<undefined>((r) => setTimeout(r, 3000)),
-    ]);
-    if (cover) nextBook = { ...nextBook, cover };
+    const key = nextBook.key;
+    findCover(nextBook.title, nextBook.author)
+      .then((cover) => {
+        if (!cover || state.book?.key !== key) return;
+        const withCover = { ...state.book, cover };
+        update({ book: withCover });
+        addToLibrary(withCover);
+      })
+      .catch(() => {});
   }
   update({ book: nextBook });
   addToLibrary(nextBook);
@@ -480,6 +492,23 @@ async function playBook(nextBook: PlayableBook, chapter?: number, autoPlay = tru
     }
   }
   return loadChapter(nextBook, index, position, autoPlay);
+}
+
+/**
+ * Play from where you are. After a long pause a streamed (TorBox) chapter's link has usually
+ * expired and the player would sit there loading, so the chapter reloads with a fresh link at
+ * the same spot. Nothing loaded yet: the last book.
+ */
+async function resume() {
+  const a = getAudio();
+  const { book, chapterIndex } = state;
+  if (!book) return void (await resumeLastBook());
+  const chapter = book.chapters[chapterIndex];
+  const streamed = !!chapter && chapter.ref.type === 'torbox' && !localChapterUri(book.key, chapter);
+  if (streamed && (!a.isLoaded || Date.now() - lastPlayingAt > STALE_LINK_MS)) {
+    return loadChapter(book, chapterIndex, a.currentTime, true, true);
+  }
+  a.play();
 }
 
 /** The widget's play with nothing loaded: the book you listened to most recently, from your spot. */
@@ -649,7 +678,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     previous,
     hasNext,
     hasPrevious: !!book,
-    toggle: () => (player.playing ? player.pause() : player.play()),
+    toggle: () => (player.playing ? player.pause() : void resume()),
     pause: () => player.pause(),
     seekTo: (s) => {
       markJump();
