@@ -131,6 +131,10 @@ const options = { autoNextChapter: true, rateSet: false };
 let pendingSeek: number | null = null;
 let lastSave = 0;
 let finished = false;
+/** A book counts as finished at 98%: the last minutes are often credits or an outro. */
+const DONE_AT = 0.98;
+/** The book whose BOOK COMPLETE has already shown while it plays. */
+let celebrated: string | null = null;
 let lastTick = 0;
 let listenedSeconds = 0;
 /** Listening sittings (lib/sessions.ts): when we last looked, and whether it was playing. */
@@ -265,7 +269,10 @@ function onStatus(s: AudioStatus) {
     });
     if (isAbsBook(book)) absReportProgress(book, chapterIndex, s.currentTime, false);
     // Every few minutes while listening, and right away when you pause.
-    reportBookProgress(book, fraction, false, !s.playing);
+    const done = fraction >= DONE_AT;
+    reportBookProgress(book, done ? 1 : fraction, done, !s.playing);
+    // 98% in: BOOK COMPLETE now, like EPISODE CLEAR at 90% of an episode.
+    if (done) bookDone(book, true);
   }
 
   // Statistics and the timeline: tick time while playing (the fallback), and a look at
@@ -380,17 +387,27 @@ function onFinish() {
   const end = getAudio().duration;
   listenSample({ pos: end, dur: end, playing: false, finished: true });
   sessionEnd(book.key);
-  // "BOOK COMPLETE!" with how many you've finished in all.
-  markBookFinished(book)
-    .then(getStats)
-    .then((s) =>
+  bookDone(book, false);
+}
+
+/**
+ * "BOOK COMPLETE!" with how many you've finished in all, once per book while it plays.
+ * At 98% (`early`) only for a book not finished before, so a re-listen pops at the real end.
+ */
+function bookDone(book: PlayableBook, early: boolean) {
+  if (celebrated === book.key) return;
+  celebrated = book.key;
+  getStats()
+    .then((before) => (early && before.books[book.key]?.finished ? null : markBookFinished(book).then(getStats)))
+    .then((s) => {
+      if (!s) return;
       emitFx({
         kind: 'bookComplete',
         title: book.title,
         cover: book.cover,
         count: Object.values(s.books).filter((b) => b.finished).length,
-      }),
-    )
+      });
+    })
     .catch(() => {});
 }
 
