@@ -46,26 +46,46 @@ async function openEntry(item?: TrackerItem | null) {
 /** Calendar entries for one tab's kind ('show' or 'anime'); everything when kind is omitted. */
 export function useCalendar(days: number, kind?: 'show' | 'anime') {
   const [entries, setEntries] = useState<CalendarEntry[] | null>(null);
+  const [problem, setProblem] = useState<string | null>(null);
   useFocusEffect(
     useCallback(() => {
       let cancelled = false;
       (async () => {
-        if (!(await trackerSignedIn())) return !cancelled && setEntries([]);
-        const all = await getTrackerCalendar(days).catch(() => [] as CalendarEntry[]);
-        if (!cancelled) setEntries(kind ? all.filter((e) => (e.item?.type ?? 'show') === kind) : all);
+        if (!(await trackerSignedIn())) {
+          if (!cancelled) {
+            setProblem('Sign in to your 128bit account (Settings → Account) to see your calendar.');
+            setEntries([]);
+          }
+          return;
+        }
+        try {
+          // Never sit on "Loading…": give up after 15 s and say so.
+          const all = await Promise.race([
+            getTrackerCalendar(days),
+            new Promise<never>((_, reject) => setTimeout(() => reject(new Error('The calendar took too long to answer.')), 15_000)),
+          ]);
+          if (cancelled) return;
+          setProblem(null);
+          // Anime tab: anime; Shows tab: everything else that airs (shows, and anything untyped).
+          setEntries(kind ? all.filter((e) => ((e.item?.type ?? e.kind) === 'anime') === (kind === 'anime')) : all);
+        } catch (e) {
+          if (cancelled) return;
+          setProblem(`Couldn't load the calendar: ${e instanceof Error ? e.message : String(e)}`);
+          setEntries([]);
+        }
       })();
       return () => {
         cancelled = true;
       };
     }, [days, kind]),
   );
-  return entries;
+  return { entries, problem };
 }
 
 /** "Coming up": the next two weeks of episodes for this tab, as posters with the day on them. */
 export function CalendarRow({ type }: { type: 'series' | 'anime' }) {
   const styles = useStyles();
-  const entries = useCalendar(14, type === 'anime' ? 'anime' : 'show');
+  const { entries } = useCalendar(14, type === 'anime' ? 'anime' : 'show');
   if (!entries?.length) return null;
   return (
     <View style={{ gap: Spacing.two }}>
@@ -114,8 +134,9 @@ export function CalendarRow({ type }: { type: 'series' | 'anime' }) {
 export function CalendarList() {
   const Colors = useColors();
   const styles = useStyles();
-  const entries = useCalendar(60);
+  const { entries, problem } = useCalendar(60);
   if (!entries) return <Body muted style={{ padding: Spacing.three }}>Loading…</Body>;
+  if (problem) return <Body muted style={{ padding: Spacing.three }}>{problem}</Body>;
   if (!entries.length) {
     return (
       <Body muted style={{ padding: Spacing.three }}>
