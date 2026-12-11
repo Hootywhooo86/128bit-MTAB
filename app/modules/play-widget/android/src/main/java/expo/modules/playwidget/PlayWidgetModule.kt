@@ -40,6 +40,10 @@ class PlayWidgetModule : Module() {
       val ctx = context.applicationContext
       val prefs = ctx.getSharedPreferences(PlayWidget.PREFS, Context.MODE_PRIVATE)
       val coverChanged = prefs.getString("cover", null) != cover || !PlayWidget.coverFile(ctx).exists()
+      // A book is loaded in the player (this run of the app): the widget can play/pause it directly.
+      if (bookPlaying && !playing) pausedAt = System.currentTimeMillis()
+      bookPlaying = playing
+      bookLoaded = true
       prefs.edit()
         .putString("key", key)
         .putString("title", title)
@@ -88,5 +92,10 @@ class PlayWidgetModule : Module() {
 
   companion object {
     @Volatile var live: PlayWidgetModule? = null
+
+    /** What the player told us this run of the app (nothing after a restart: then the app handles taps). */
+    @Volatile var bookLoaded = false
+    @Volatile var bookPlaying = false
+    @Volatile var pausedAt = 0L
   }
 }

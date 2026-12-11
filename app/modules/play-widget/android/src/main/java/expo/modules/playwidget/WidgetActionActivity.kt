@@ -17,6 +17,20 @@ class WidgetActionActivity : Activity() {
     super.onCreate(savedInstanceState)
     val action = intent?.action ?: PlayWidget.ACTION_TOGGLE
     val module = PlayWidgetModule.live
+    // Play/pause goes straight to the player, without waiting on the rest of the app: pause
+    // always, play when the stream link is still fresh (after a long pause the app fetches a
+    // new one, below).
+    if (action == PlayWidget.ACTION_TOGGLE && module != null && PlayWidgetModule.bookLoaded &&
+      (PlayWidgetModule.bookPlaying || System.currentTimeMillis() - PlayWidgetModule.pausedAt < FRESH_MS)
+    ) {
+      try {
+        startService(Intent().setClassName(packageName, "expo.modules.audio.service.AudioControlsService").setAction("expo.modules.audio.action.TOGGLE"))
+        Handler(Looper.getMainLooper()).postDelayed({ finish() }, 500)
+        return
+      } catch (_: Exception) {
+        // Fall through to the app.
+      }
+    }
     if (module != null && module.observing) {
       // The app is running: it plays/pauses without opening. If it doesn't answer (Android put
       // it to sleep), open it instead and resume the book.
@@ -46,6 +60,11 @@ class WidgetActionActivity : Activity() {
     } catch (_: Exception) {
       packageManager.getLaunchIntentForPackage(packageName)?.let { startActivity(it.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)) }
     }
+  }
+
+  companion object {
+    /** Matches the app's STALE_LINK_MS (lib/player.tsx). */
+    private const val FRESH_MS = 25 * 60_000L
   }
 
   override fun finish() {
