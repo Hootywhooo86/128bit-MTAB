@@ -43,10 +43,10 @@ index 71b8501..c1c70f4 100644
          .get { ref: VideoPlayer ->
            runBlocking(appContext.mainQueue.coroutineContext) {
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
-index 58c8b10..214081d 100644
+index 58c8b10..5fa6b77 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
-@@ -206,6 +206,37 @@ open class VideoView(context: Context, appContext: AppContext, useTextureView: B
+@@ -206,6 +206,49 @@ open class VideoView(context: Context, appContext: AppContext, useTextureView: B
      )
  
      reactNativeEventDispatcher = UIManagerHelper.getEventDispatcher(appContext.reactContext as ReactContext, id)
@@ -75,6 +75,18 @@ index 58c8b10..214081d 100644
 +        } catch (_: Exception) {
 +          // No picture-in-picture on this device (or it's turned off for the app).
 +        }
++        // expo-video's PiP helper can hold an older screen of the app (it's set up when the app
++        // starts, sometimes before there is one), and then the call above does nothing. If the
++        // video isn't on its way into the small window by now, ask this screen directly.
++        postDelayed({
++          try {
++            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !currentActivity.isInPictureInPictureMode) {
++              currentActivity.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
++            }
++          } catch (_: Exception) {
++            // Not allowed here: nothing else to do.
++          }
++        }, 500)
 +      }
 +      val at = fullscreen?.let { bar.indexOfChild(it) }?.takeIf { it >= 0 } ?: bar.childCount
 +      bar.addView(button, at, params)
@@ -84,45 +96,6 @@ index 58c8b10..214081d 100644
    }
  
    fun applySurfaceViewVisibility() {
-diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/PictureInPictureManager.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/PictureInPictureManager.kt
-index 8b8eba9..d2a7e25 100644
---- a/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/PictureInPictureManager.kt
-+++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/managers/PictureInPictureManager.kt
-@@ -28,7 +28,16 @@ import java.lang.ref.WeakReference
- @OptIn(UnstableApi::class)
- class PictureInPictureManager(appContext: AppContext) : PictureInPictureFragmentListener, VideoManagerListener, VideoViewListener {
-   private val appContext = WeakReference(appContext)
--  private val mainActivity = WeakReference(appContext.currentActivity)
-+  private val startActivity = WeakReference(appContext.currentActivity)
-+
-+  // 128bitPlay: the app's activity as it is now. The manager is made when the module starts,
-+  // which can be before there's a screen (the audiobook player or the widget started the app)
-+  // or before Android recreated it, and then picture-in-picture silently did nothing.
-+  private val mainActivity: WeakReference<android.app.Activity?>
-+    get() = WeakReference(appContext.get()?.currentActivity ?: startActivity.get())
-+
-+  /** The activity the helper fragment (PiP start/stop callbacks) is attached to. */
-+  private var fragmentHost = WeakReference<android.app.Activity?>(null)
- 
-   var autoEnterPiP = false
-     private set
-@@ -86,6 +95,8 @@ class PictureInPictureManager(appContext: AppContext) : PictureInPictureFragment
- 
-   fun enterPictureInPicture(videoView: VideoView) {
-     val mainActivity = mainActivity.get() ?: return
-+    // A newer activity than the one the callbacks were set up on: set them up again there.
-+    if (fragmentHost.get() !== mainActivity) addPiPHelperFragment()
- 
-     currentPiPViewCandidate = WeakReference(videoView)
-     applyPipParamsForView(videoView)
-@@ -209,6 +220,7 @@ class PictureInPictureManager(appContext: AppContext) : PictureInPictureFragment
-     (mainActivity.get() as? FragmentActivity)?.let {
-       val fragment = PictureInPictureHelperFragment(this)
-       pipHelperFragment = fragment
-+      fragmentHost = WeakReference(it)
-       it.supportFragmentManager.beginTransaction()
-         .add(fragment, fragment.id)
-         .commitAllowingStateLoss()
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
 index 8bae522..759bffe 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/player/VideoPlayer.kt
