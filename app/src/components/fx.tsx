@@ -268,7 +268,7 @@ export function PixelBurst({ size = 160 }: { size?: number }) {
 
 // --- Boot splash ----------------------------------------------------------------------------------
 
-const GRID = 12;
+const GRID = 20;
 /** Opening animation length (ms): pixels in, pop + sparkles, title, then the screen dissolves away. */
 const BOOT_MS = 2300;
 const BOOT_TITLE = '128BIT PLAY';
@@ -325,7 +325,7 @@ export function BootSplash() {
     [],
   );
   // The screen itself: big pixels that dissolve away, from the middle outwards (0.80-1).
-  const block = Math.ceil(width / 9);
+  const block = Math.ceil(width / 15);
   const cols = Math.ceil(width / block);
   const rows = Math.ceil(height / block);
   const screenCells = useMemo(() => {
