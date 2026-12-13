@@ -58,7 +58,8 @@ export default function PlayerScreen() {
   const [note, setNote] = useState('');
   // Sideways (e.g. in a car mount): controls on the left, big; the chapter list on the right.
   const { width, height } = useWindowDimensions();
-  const wide = width > height;
+  // Side by side when there is room: landscape, or an unfolded foldable (almost square).
+  const wide = width > height || width >= 600;
   const playBounce = useBounce();
 
   const bookKey = p.book?.key;

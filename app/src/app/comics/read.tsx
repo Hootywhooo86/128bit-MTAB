@@ -61,6 +61,9 @@ export default function ReaderScreen() {
   // WEBTOON episodes are one long strip: always the scroll reader.
   const webtoon = params.id.startsWith('wt:');
   const mode = webtoon ? 'vertical' : prefs.readerMode;
+  // Unfolded foldable (or a tablet / phone on its side): page-by-page modes show two pages
+  // side by side, like an open comic book.
+  const spread = mode !== 'vertical' && width >= 600 && width > height * 0.8;
 
   const [comic, setComic] = useState<Comic | null>(null);
   const [chapters, setChapters] = useState<ComicChapter[]>(knownChapters(params.id) ?? []);
@@ -133,7 +136,7 @@ export default function ReaderScreen() {
         // Scroll reader: also how far down the page you were.
         const h = mode === 'vertical' ? width * startRatio.current : 0;
         list.current?.scrollToIndex({
-          index: startPage,
+          index: spread ? Math.floor(startPage / 2) : startPage,
           animated: false,
           viewOffset: -startOffset.current * h,
         });
@@ -141,7 +144,7 @@ export default function ReaderScreen() {
       setStartPage(null);
     }, 80);
     return () => clearTimeout(t);
-  }, [startPage, pages, mode, width]);
+  }, [startPage, pages, mode, width, spread]);
 
   // Save the page; the last page marks the chapter read.
   useEffect(() => {
@@ -191,10 +194,23 @@ export default function ReaderScreen() {
     saveComicProgress(comic, chapter, p, pages.length, p >= pages.length - 1, offset);
   }, [comic, chapter, pages]);
 
+  const spreads = useMemo(() => {
+    const out: string[][] = [];
+    for (let i = 0; i < (pages?.length ?? 0); i += 2) out.push(pages!.slice(i, i + 2));
+    return out;
+  }, [pages]);
+  const spreadRef = useRef(spread);
+  useEffect(() => {
+    spreadRef.current = spread;
+  }, [spread]);
+
   // FlatList needs the same function every render.
   const onViewable = useCallback(({ viewableItems }: { viewableItems: ViewToken[] }) => {
     const visible = viewableItems.map((v) => v.index ?? 0);
-    if (visible.length) setPage(Math.max(...visible));
+    if (!visible.length) return;
+    const last = Math.max(...visible);
+    // A spread is two pages: you've reached the second one.
+    setPage(spreadRef.current ? last * 2 + 1 : last);
   }, []);
 
   const goTo = useCallback((c?: ComicChapter) => {
@@ -236,10 +252,36 @@ export default function ReaderScreen() {
           <ActivityIndicator color={Colors.accent} />
         </View>
       ) : (
+        spread ? (
+          <FlatList
+            // Folding/unfolding swaps layouts: carry on from the same page.
+            key={`${chapterId}:${mode}:spread`}
+            data={spreads}
+            keyExtractor={(pair) => pair.join('|')}
+            horizontal
+            pagingEnabled
+            inverted={mode === 'rtl'}
+            showsHorizontalScrollIndicator={false}
+            onViewableItemsChanged={onViewable}
+            viewabilityConfig={PAGED_VIEW}
+            initialNumToRender={2}
+            windowSize={5}
+            initialScrollIndex={Math.min(Math.floor(page / 2), Math.max(0, spreads.length - 1))}
+            getItemLayout={(_, i) => ({ length: width, offset: width * i, index: i })}
+            renderItem={({ item: pair }) => (
+              <Pressable onPress={toggle} style={{ width, height, flexDirection: mode === 'rtl' ? 'row-reverse' : 'row' }}>
+                {pair.map((url) => (
+                  <Image key={url} source={comicImage(url)} style={{ width: width / 2, height }} contentFit="contain" recyclingKey={url} />
+                ))}
+              </Pressable>
+            )}
+          />
+        ) : (
         <FlatList
           key={`${chapterId}:${mode}`}
           ref={list}
           data={pages}
+          initialScrollIndex={paged && page > 0 ? Math.min(page, pages.length - 1) : undefined}
           keyExtractor={(u) => u}
           horizontal={paged}
           pagingEnabled={paged}
@@ -295,6 +337,7 @@ export default function ReaderScreen() {
             )
           }
         />
+        )
       )}
 
       {controls ? (
