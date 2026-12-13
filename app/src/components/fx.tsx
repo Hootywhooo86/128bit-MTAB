@@ -268,48 +268,131 @@ export function PixelBurst({ size = 160 }: { size?: number }) {
 
 // --- Boot splash ----------------------------------------------------------------------------------
 
-const GRID = 8;
+const GRID = 12;
+/** Opening animation length (ms): pixels in, pop + sparkles, title, then the screen dissolves away. */
+const BOOT_MS = 2300;
+const BOOT_TITLE = '128BIT PLAY';
+/** Where the sparkles twinkle around the logo (fractions of its size), when (0..1 of BOOT_MS) and how big. */
+const SPARKS = [
+  { x: 0.92, y: 0.06, at: 0.34, size: 1.4 },
+  { x: -0.12, y: 0.22, at: 0.4, size: 0.8 },
+  { x: 1.08, y: 0.62, at: 0.46, size: 1 },
+  { x: 0.1, y: 1.04, at: 0.52, size: 0.7 },
+  { x: 0.92, y: 0.06, at: 0.58, size: 1.1 },
+  { x: 0.5, y: -0.12, at: 0.62, size: 0.7 },
+];
 
-/** Launch: the logo appears block by block, like an old console switching on, then fades away. */
+/** A four-point pixel sparkle that flashes once at `at` (a fraction of the boot timeline). */
+function Sparkle({ t, at, size, left, top }: { t: Animated.Value; at: number; size: number; left: number; top: number }) {
+  const u = Math.max(2, Math.round(4 * size));
+  const opacity = t.interpolate({ inputRange: [at, at + 0.03, at + 0.09], outputRange: [0, 1, 0], extrapolate: 'clamp' });
+  const scale = t.interpolate({ inputRange: [at, at + 0.03, at + 0.09], outputRange: [0.2, 1.2, 0.4], extrapolate: 'clamp' });
+  const arm = (style: ViewStyle) => <View style={[{ position: 'absolute', backgroundColor: '#FFE066' }, style]} />;
+  return (
+    <Animated.View style={{ position: 'absolute', left: left - u * 2.5, top: top - u * 2.5, width: u * 5, height: u * 5, opacity, transform: [{ scale }] }}>
+      {arm({ left: u * 2, top: 0, width: u, height: u * 5 })}
+      {arm({ left: 0, top: u * 2, width: u * 5, height: u })}
+      <View style={{ position: 'absolute', left: u * 2, top: u * 2, width: u, height: u, backgroundColor: '#fff' }} />
+    </Animated.View>
+  );
+}
+
+/**
+ * Opening the app: the logo builds itself out of pixels (a diagonal sweep), pops, sparkles
+ * twinkle round it while "128BIT PLAY" types in, then logo and screen dissolve away pixel by
+ * pixel into the app. Skipped with reduce motion.
+ */
 export function BootSplash() {
   const Colors = useColors();
+  const { width, height } = useWindowDimensions();
   const [done, setDone] = useState(motionOff);
   const t = useValue(0);
-  const fade = useValue(1);
-  // Each block covering the logo drops out at its own moment.
-  const order = useMemo(() => Array.from({ length: GRID * GRID }, (_, i) => ((i * 37) % (GRID * GRID)) / (GRID * GRID)), []);
   useEffect(() => {
     if (done) return;
-    Animated.sequence([
-      Animated.timing(t, { toValue: 1, duration: 700, easing: Easing.linear, useNativeDriver: true }),
-      Animated.delay(250),
-      Animated.timing(fade, { toValue: 0, duration: 300, useNativeDriver: true }),
-    ]).start(() => setDone(true));
-  }, [done, t, fade]);
-  if (done) return null;
-  const S = 160;
+    Animated.timing(t, { toValue: 1, duration: BOOT_MS, easing: Easing.linear, useNativeDriver: true }).start(() => setDone(true));
+  }, [done, t]);
+  // Same pseudo-random sprinkle each time, so it looks hand-placed rather than noisy.
+  const jitter = (i: number) => ((i * 73) % 97) / 97;
+  const S = Math.min(184, width * 0.45);
   const cell = S / GRID;
+  // Logo cover blocks: off in a diagonal sweep (0.02-0.30), back on as it leaves (0.70-0.80).
+  const logoCells = useMemo(
+    () =>
+      Array.from({ length: GRID * GRID }, (_, i) => {
+        const sweep = ((i % GRID) + Math.floor(i / GRID)) / (2 * (GRID - 1));
+        return { inAt: 0.02 + (sweep * 0.8 + jitter(i) * 0.2) * 0.26, outAt: 0.7 + jitter(i + 7) * 0.09 };
+      }),
+    [],
+  );
+  // The screen itself: big pixels that dissolve away, from the middle outwards (0.80-1).
+  const block = Math.ceil(width / 9);
+  const cols = Math.ceil(width / block);
+  const rows = Math.ceil(height / block);
+  const screenCells = useMemo(() => {
+    const cx = (cols - 1) / 2;
+    const cy = (rows - 1) / 2;
+    const far = Math.hypot(cx, cy) || 1;
+    return Array.from({ length: cols * rows }, (_, i) => {
+      const c = i % cols;
+      const r = Math.floor(i / cols);
+      return 0.8 + (Math.hypot(c - cx, r - cy) / far) * 0.14 + jitter(i) * 0.05;
+    });
+  }, [cols, rows]);
+  if (done) return null;
+  const step = (at: number, from: number, to: number) =>
+    t.interpolate({ inputRange: [at, at + 0.012], outputRange: [from, to], extrapolate: 'clamp' });
+  const pop = t.interpolate({ inputRange: [0.29, 0.34, 0.4], outputRange: [1, 1.08, 1], extrapolate: 'clamp' });
+  const titleOut = step(0.72, 1, 0);
   return (
-    <Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: Colors.background, opacity: fade }]}>
-      <View style={{ width: S, height: S }}>
-        <Image source={require('../../assets/images/icon.png')} style={{ width: S, height: S }} contentFit="contain" />
-        {order.map((at, i) => (
-          <Animated.View
-            key={i}
-            style={{
-              position: 'absolute',
-              left: (i % GRID) * cell,
-              top: Math.floor(i / GRID) * cell,
-              width: cell + 0.5,
-              height: cell + 0.5,
-              backgroundColor: Colors.background,
-              opacity: t.interpolate({ inputRange: [at, at + 0.02], outputRange: [1, 0], extrapolate: 'clamp' }),
-            }}
-          />
-        ))}
+    <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+      {screenCells.map((at, i) => (
+        <Animated.View
+          key={`s${i}`}
+          style={{
+            position: 'absolute',
+            left: (i % cols) * block,
+            top: Math.floor(i / cols) * block,
+            width: block + 1,
+            height: block + 1,
+            backgroundColor: Colors.background,
+            opacity: step(at, 1, 0),
+          }}
+        />
+      ))}
+      <View style={[StyleSheet.absoluteFill, styles.center]}>
+        <Animated.View style={{ width: S, height: S, transform: [{ scale: pop }] }}>
+          <Image source={require('../../assets/images/splash-icon.png')} style={{ width: S, height: S }} contentFit="contain" />
+          {logoCells.map((c, i) => (
+            <Animated.View
+              key={`l${i}`}
+              style={{
+                position: 'absolute',
+                left: (i % GRID) * cell,
+                top: Math.floor(i / GRID) * cell,
+                width: cell + 0.5,
+                height: cell + 0.5,
+                backgroundColor: Colors.background,
+                opacity: t.interpolate({
+                  inputRange: [c.inAt, c.inAt + 0.012, c.outAt, c.outAt + 0.012],
+                  outputRange: [1, 0, 0, 1],
+                  extrapolate: 'clamp',
+                }),
+              }}
+            />
+          ))}
+          {SPARKS.map((k, i) => (
+            <Sparkle key={i} t={t} at={k.at} size={(k.size * S) / 160} left={k.x * S} top={k.y * S} />
+          ))}
+        </Animated.View>
+        <Animated.View style={{ flexDirection: 'row', marginTop: 22, opacity: titleOut }}>
+          {BOOT_TITLE.split('').map((ch, i) => (
+            <Animated.Text key={i} style={[styles.boot, { marginTop: 0, color: i < 6 ? Colors.accent : '#FFE6C7', opacity: step(0.36 + i * 0.018, 0, 1) }]}>
+              {ch}
+            </Animated.Text>
+          ))}
+        </Animated.View>
       </View>
-      <Text style={[styles.boot, { color: Colors.accent }]}>128BIT</Text>
-    </Animated.View>
+    </View>
   );
 }
 
