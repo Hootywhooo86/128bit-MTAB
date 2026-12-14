@@ -242,12 +242,13 @@ function AppNavigator() {
           <Stack.Screen name="calendar" options={{ title: 'Calendar' }} />
           <Stack.Screen name="settings/comics" options={{ title: 'Comics' }} />
           <Stack.Screen name="settings/stats" options={{ title: 'Statistics' }} />
+          <Stack.Screen name="settings/backup" options={{ title: 'Backup & restore' }} />
           <Stack.Screen name="settings/account" options={{ title: 'Account & sync' }} />
           <Stack.Screen name="settings/index" options={{ title: '' }} />
           <Stack.Screen name="addons" options={{ title: 'Addons' }} />
           <Stack.Screen name="settings/content" options={{ title: 'Content & Discovery' }} />
           <Stack.Screen name="settings/playlists" options={{ title: 'Live TV playlists' }} />
-          <Stack.Screen name="settings/sources" options={{ title: 'Download sources' }} />
+          <Stack.Screen name="settings/sources" options={{ title: 'Audiobook sources' }} />
           <Stack.Screen name="settings/layout" options={{ title: 'Layout' }} />
           <Stack.Screen name="settings/tracking" options={{ title: 'Tracking' }} />
           <Stack.Screen name="settings/tracker-lists" options={{ title: 'Tracker lists' }} />

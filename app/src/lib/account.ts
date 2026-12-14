@@ -322,6 +322,9 @@ const SECTIONS: Record<string, Section> = {
   },
 };
 
+/** Every secret the sync carries (TorBox key, Trakt…): a backup file takes them too. */
+export const SYNCED_SECRETS = Object.values(SECTIONS).flatMap((s) => s.secure ?? []);
+
 const mine = Object.entries(SECTIONS).filter(([, s]) => !(IS_TV && s.phoneOnly));
 
 function sectionOf(key: string, secure: boolean) {
