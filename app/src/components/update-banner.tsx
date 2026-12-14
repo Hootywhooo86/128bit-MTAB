@@ -1,38 +1,66 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useEffect, useState } from 'react';
-import { Linking, Text, View } from 'react-native';
+import { AppState, Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
-import { BUILD, checkForUpdate, getGithubToken } from '@/lib/app-update';
+import { BUILD, checkForUpdate, installUpdate } from '@/lib/app-update';
 
 const DISMISSED_KEY = '128bit.update.dismissed';
 
-/** "Build N is ready": a slim bar above the tabs when GitHub has a newer build (checked at launch). */
+/** How often the app looks for a newer build while it's open (and at every launch). */
+const CHECK_EVERY_MS = 3 * 60 * 60_000;
+let lastCheck = 0;
+
+/**
+ * "Build N is ready": a slim bar above the tabs when there's a newer build. One tap downloads
+ * it and opens Android's installer (installs over this app, keeps everything).
+ */
 export function UpdateBanner() {
   const Colors = useColors();
   const styles = useStyles();
   const [update, setUpdate] = useState<{ build: number; url: string } | null>(null);
+  const [state, setState] = useState<{ progress?: number; error?: string } | null>(null);
 
   useEffect(() => {
     if (!BUILD) return; // local/dev builds
-    (async () => {
-      // The repo is private: without a saved token (About → Updates) there's nothing to check.
-      if (!(await getGithubToken())) return;
-      const r = await checkForUpdate();
-      if (r.status !== 'available') return;
-      if (Number(await AsyncStorage.getItem(DISMISSED_KEY)) >= r.build) return;
-      setUpdate({ build: r.build, url: r.apkUrl ?? r.pageUrl });
-    })().catch(() => {});
+    const check = () => {
+      if (Date.now() - lastCheck < CHECK_EVERY_MS) return;
+      lastCheck = Date.now();
+      (async () => {
+        const r = await checkForUpdate();
+        if (r.status !== 'available') return;
+        if (Number(await AsyncStorage.getItem(DISMISSED_KEY)) >= r.build) return;
+        setUpdate({ build: r.build, url: r.apkUrl ?? r.pageUrl });
+      })().catch(() => {});
+    };
+    check();
+    // Coming back to the app checks again (at most every few hours).
+    const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
+    return () => sub.remove();
   }, []);
 
   if (!update) return null;
+  const install = () => {
+    if (state && !state.error) return;
+    setState({ progress: 0 });
+    installUpdate(update.url, (progress) => setState({ progress }))
+      .then(() => setState(null))
+      .catch((e) => setState({ error: e instanceof Error ? e.message : String(e) }));
+  };
+  const label = state?.error
+    ? `Update failed (${state.error}) · tap to retry`
+    : state
+      ? `Downloading build ${update.build}… ${Math.round((state.progress ?? 0) * 100)}%`
+      : `Build ${update.build} is ready · tap to install`;
   return (
     <View style={styles.bar}>
-      <Pressable style={styles.main} onPress={() => Linking.openURL(update.url)}>
+      <Pressable style={styles.main} onPress={install}>
         <Ionicons name="arrow-down-circle" size={20} color={Colors.accent} />
-        <Text style={styles.text}>Build {update.build} is ready · tap to update</Text>
+        <Text style={styles.text} numberOfLines={1}>
+          {label}
+        </Text>
       </Pressable>
       <Pressable
         hitSlop={10}

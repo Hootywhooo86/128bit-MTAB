@@ -73,7 +73,8 @@
           }
         }
       ],
-      "expo-asset"
+      "expo-asset",
+      "./plugins/with-install-updates"
     ],
     "experiments": {
       "typedRoutes": true,

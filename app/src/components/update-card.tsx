@@ -3,7 +3,7 @@ import { Linking, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
-import { BUILD, checkForUpdate, setGithubToken, type UpdateCheck } from '@/lib/app-update';
+import { BUILD, checkForUpdate, installUpdate, setGithubToken, type UpdateCheck } from '@/lib/app-update';
 
 /** About → Updates: is there a newer build on GitHub? */
 export function UpdateCard() {
@@ -13,6 +13,19 @@ export function UpdateCard() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [token, setToken] = useState('');
+  const [progress, setProgress] = useState<number | null>(null);
+
+  async function install(url: string) {
+    setError(null);
+    setProgress(0);
+    try {
+      await installUpdate(url, setProgress);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setProgress(null);
+    }
+  }
 
   async function check() {
     setBusy(true);
@@ -41,12 +54,13 @@ export function UpdateCard() {
             Build {result.build} is ready ({result.name}).
           </Text>
           <Button
-            label="Download & install"
-            onPress={() => Linking.openURL(result.apkUrl ?? result.pageUrl)}
+            label={progress === null ? 'Download & install' : `Downloading… ${Math.round(progress * 100)}%`}
+            loading={progress !== null}
+            onPress={() => install(result.apkUrl ?? result.pageUrl)}
           />
           <Text style={styles.small}>
-            It downloads in your browser (signed in to GitHub). Open the download and tap Install;
-            it installs over this one and keeps everything.
+            It downloads here, then Android asks to install it (the first time, allow 128bitPlay to
+            install apps). It installs over this one and keeps everything.
           </Text>
         </>
       ) : null}

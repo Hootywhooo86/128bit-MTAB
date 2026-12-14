@@ -2,7 +2,9 @@
  * "Check for updates": compares this build with the newest GitHub release of the
  * app (every push builds one). A private repo needs a read-only GitHub token.
  */
-import { Platform } from 'react-native';
+import { Directory, DownloadTask, File, Paths } from 'expo-file-system';
+import * as IntentLauncher from 'expo-intent-launcher';
+import { Linking, Platform } from 'react-native';
 
 import { IS_TV } from '@/constants/tv';
 
@@ -58,4 +60,29 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
       Platform.OS === 'web' ? a.name.endsWith('.exe') : a.name.endsWith('.apk') && /-tv-/.test(a.name) === IS_TV,
     )?.browser_download_url,
   };
+}
+
+/**
+ * Downloads the update and opens Android's installer on it (it installs over this app and
+ * keeps everything). Windows and the web get the download link instead.
+ */
+export async function installUpdate(url: string, onProgress?: (fraction: number) => void) {
+  if (Platform.OS !== 'android') {
+    await Linking.openURL(url);
+    return;
+  }
+  const dir = new Directory(Paths.cache, 'updates');
+  if (dir.exists) dir.delete();
+  dir.create();
+  const file = new File(dir, decodeURIComponent(url.split('/').pop() || 'update.apk'));
+  const task = new DownloadTask(url, file, {
+    onProgress: ({ bytesWritten, totalBytes }) => totalBytes > 0 && onProgress?.(bytesWritten / totalBytes),
+  });
+  const apk = await task.downloadAsync();
+  if (!apk) throw new Error('Download stopped');
+  await IntentLauncher.startActivityAsync('android.intent.action.VIEW', {
+    data: apk.contentUri,
+    type: 'application/vnd.android.package-archive',
+    flags: 1, // FLAG_GRANT_READ_URI_PERMISSION: the installer may read our file
+  });
 }
