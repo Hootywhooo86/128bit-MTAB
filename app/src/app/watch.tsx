@@ -54,6 +54,7 @@ import {
   saveWatchProgress,
   streamsRoute,
   WATCHED_AT,
+  type NextPick,
   type StreamResult,
   type WatchItem,
 } from '@/lib/video';
@@ -359,6 +360,21 @@ export default function WatchScreen() {
   const nextTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const upNext = item ? nextEpisode(item) : undefined;
 
+  // Three quarters through an episode, find the next one's stream in the background, so Next (and
+  // autoplay) starts it straight away instead of searching your addons then.
+  const nextPick = useRef<{ id: string; at: number; pick: Promise<NextPick | null> } | null>(null);
+  const upNextId = upNext?.id;
+  const itemSource = item?.source;
+  const isLive = !!item?.live;
+  useEffect(() => {
+    if (isLive || !upNextId || nextPick.current?.id === upNextId) return;
+    const d = safeDuration(player);
+    if (!(d > 0) || currentTime / d < 0.75) return;
+    const pick = pickNextStream(upNextId, itemSource);
+    pick.catch(() => {});
+    nextPick.current = { id: upNextId, at: Date.now(), pick };
+  }, [currentTime, upNextId, itemSource, isLive, player]);
+
   // No audiobook over a video: pause it on open, and again if it starts (or finishes
   // loading) while you watch.
   const { playing: bookPlaying, pause: pauseBook } = audio;
@@ -640,7 +656,11 @@ export default function WatchScreen() {
         setNext({ status: 'idle' });
         return;
       }
-      const pick = await pickNextStream(upNext.id, item.source);
+      const early = nextPick.current;
+      const pick =
+        (early && early.id === upNext.id && Date.now() - early.at < 20 * 60_000
+          ? await early.pick.catch(() => null)
+          : null) ?? (await pickNextStream(upNext.id, item.source));
       // Nothing from the same source for the next episode: let them pick from the list.
       if (!pick?.match) {
         setNext({ status: 'idle' });

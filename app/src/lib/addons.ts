@@ -1,4 +1,6 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Directory, File, Paths } from 'expo-file-system';
+import { Platform } from 'react-native';
 
 import { getAddons, saveAddons } from './storage';
 import type {
@@ -76,6 +78,80 @@ async function getJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: 'application/json' } });
   if (!res.ok) throw new Error(`${res.status} ${res.statusText} — ${url}`);
   return (await res.json()) as T;
+}
+
+// --- Catalog cache --------------------------------------------------------------
+// Catalog rows and title details are kept on the phone (the app's cache folder), so tabs and
+// title pages open instantly: a saved copy shows at once and a fresh one is fetched quietly
+// for next time. Offline, the saved copy is used. Searches are never cached.
+
+const FRESH_MS = 30 * 60_000;
+const KEEP_MS = 7 * 24 * 60 * 60_000;
+const memory = new Map<string, { at: number; data: unknown }>();
+const refreshing = new Set<string>();
+
+function cacheFile(url: string) {
+  let h = 5381;
+  for (let i = 0; i < url.length; i++) h = ((h << 5) + h + url.charCodeAt(i)) | 0;
+  const dir = new Directory(Paths.cache, 'catalogs');
+  if (!dir.exists) dir.create();
+  return new File(dir, `${(h >>> 0).toString(36)}.json`);
+}
+
+function readCache(url: string): { at: number; data: unknown } | null {
+  const hit = memory.get(url);
+  if (hit) return hit;
+  if (Platform.OS === 'web') return null;
+  try {
+    const f = cacheFile(url);
+    if (!f.exists) return null;
+    const saved = JSON.parse(f.textSync()) as { url: string; at: number; data: unknown };
+    if (saved.url !== url) return null;
+    memory.set(url, saved);
+    return saved;
+  } catch {
+    return null;
+  }
+}
+
+function writeCache(url: string, data: unknown) {
+  const entry = { at: Date.now(), data };
+  memory.set(url, entry);
+  if (Platform.OS === 'web') return;
+  try {
+    cacheFile(url).write(JSON.stringify({ url, ...entry }));
+  } catch {
+    // A full disk just means no saved copy.
+  }
+}
+
+async function fetchAndKeep<T>(url: string): Promise<T> {
+  const data = await getJson<T>(url);
+  writeCache(url, data);
+  return data;
+}
+
+/** getJson with the cache: fresh copy → as is; older copy → at once, refreshed behind; none → fetch. */
+async function cachedJson<T>(url: string): Promise<T> {
+  const hit = readCache(url);
+  const age = hit ? Date.now() - hit.at : Infinity;
+  if (hit && age < FRESH_MS) return hit.data as T;
+  if (hit && age < KEEP_MS) {
+    if (!refreshing.has(url)) {
+      refreshing.add(url);
+      fetchAndKeep(url)
+        .catch(() => {})
+        .finally(() => refreshing.delete(url));
+    }
+    return hit.data as T;
+  }
+  try {
+    return await fetchAndKeep<T>(url);
+  } catch (e) {
+    // Offline or the addon is down: an old copy beats nothing.
+    if (hit) return hit.data as T;
+    throw e;
+  }
 }
 
 function validateManifest(m: Partial<Manifest>): Manifest {
@@ -210,9 +286,8 @@ export async function fetchCatalog(
   catalog: CatalogDef,
   search?: string,
 ): Promise<BookPreview[]> {
-  const data = await getJson<{ books?: BookPreview[] }>(
-    `${addon.baseUrl}/catalog/audiobook/${encodeURIComponent(catalog.id)}${extraPath({ search })}.json`,
-  );
+  const url = `${addon.baseUrl}/catalog/audiobook/${encodeURIComponent(catalog.id)}${extraPath({ search })}.json`;
+  const data = search ? await getJson<{ books?: BookPreview[] }>(url) : await cachedJson<{ books?: BookPreview[] }>(url);
   return data.books ?? [];
 }
 
@@ -231,9 +306,8 @@ export async function fetchMetas(
   catalog: CatalogDef,
   extra: { search?: string; genre?: string; skip?: string } = {},
 ): Promise<MetaPreview[]> {
-  const data = await getJson<{ metas?: MetaPreview[] }>(
-    `${addon.baseUrl}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extraPath(extra)}.json`,
-  );
+  const url = `${addon.baseUrl}/catalog/${catalog.type}/${encodeURIComponent(catalog.id)}${extraPath(extra)}.json`;
+  const data = extra.search ? await getJson<{ metas?: MetaPreview[] }>(url) : await cachedJson<{ metas?: MetaPreview[] }>(url);
   return data.metas ?? [];
 }
 
@@ -250,9 +324,7 @@ export async function fetchMeta(
   let lastError: unknown = new Error('None of your addons can show details for this title');
   for (const addon of candidates) {
     try {
-      const data = await getJson<{ meta?: MetaDetail }>(
-        `${addon.baseUrl}/meta/${type}/${encodeURIComponent(id)}.json`,
-      );
+      const data = await cachedJson<{ meta?: MetaDetail }>(`${addon.baseUrl}/meta/${type}/${encodeURIComponent(id)}.json`);
       if (data.meta) return data.meta;
     } catch (e) {
       lastError = e;
