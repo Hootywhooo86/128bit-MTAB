@@ -10,6 +10,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
+import { IS_TV } from '@/constants/tv';
 import { motionOff, useBounce, PixelSpinner } from '@/components/fx';
 import { Cover } from '@/components/ui';
 import { Pixel, PixelFont, PixelFontBold, Spacing, useColors } from '@/constants/theme';
@@ -423,7 +424,7 @@ export function LookPicker({ visible, value, onPick, onClose }: { visible: boole
   const Colors = useColors();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={s.backdrop} onPress={onClose}>
+      <Pressable style={s.backdrop} focusable={!IS_TV} onPress={onClose}>
         <View style={[s.sheet, { backgroundColor: Colors.surface, borderColor: Colors.border }]}>
           <Text style={[s.sheetTitle, { color: Colors.text }]}>Player look</Text>
           <ScrollView style={{ maxHeight: 460 }} contentContainerStyle={{ gap: Spacing.two }}>
@@ -432,6 +433,7 @@ export function LookPicker({ visible, value, onPick, onClose }: { visible: boole
               return (
                 <Pressable
                   key={l.id}
+                  hasTVPreferredFocus={IS_TV && on}
                   onPress={() => {
                     onPick(l.id);
                     onClose();

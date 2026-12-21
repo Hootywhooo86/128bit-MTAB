@@ -2,7 +2,7 @@ import Ionicons from '@/components/pixel-icons';
 import { Children, Fragment, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { Pressable } from '@/components/focusable';
 import { PixelToggle } from '@/components/ui';
 import { IS_TV } from '@/constants/tv';
@@ -196,7 +196,7 @@ const useStyles = makeStyles((Colors) => ({
     justifyContent: 'center',
   },
   rowTitle: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
-  rowSub: { color: Colors.textSecondary, fontSize: 14, lineHeight: 19 },
+  rowSub: { color: Colors.textSecondary, fontSize: tvFont(14), lineHeight: tvFont(19) },
   value: { color: Colors.text, fontSize: 15, fontFamily: PixelFont },
   chip: {
     paddingHorizontal: Spacing.three,

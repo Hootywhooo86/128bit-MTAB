@@ -22,6 +22,7 @@ import {
   type TrackerRef,
 } from '@/lib/tracker';
 import { Pressable } from '@/components/focusable';
+import { IS_TV } from '@/constants/tv';
 import { withAnimeType } from '@/components/tracker-actions';
 import { PixelSpinner } from '@/components/fx';
 
@@ -164,8 +165,8 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
       </Pressable>
 
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.modal} onPress={() => {}}>
+        <Pressable style={styles.backdrop} focusable={!IS_TV} onPress={() => setOpen(false)}>
+          <Pressable style={styles.modal} focusable={!IS_TV} onPress={() => {}}>
             <Text style={styles.heading} numberOfLines={2}>
               {item.title}
             </Text>
@@ -176,6 +177,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
                 <Text style={styles.muted}>Sign in to put this on your 128bit Tracker lists and rate it.</Text>
                 <Button
                   label="Sign in (Settings → Account)"
+                  hasTVPreferredFocus={IS_TV}
                   onPress={() => {
                     setOpen(false);
                     router.push('/settings/account');
@@ -196,10 +198,10 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
                 <Text style={styles.label}>LISTS</Text>
                 {lists === null || (found && onLists === null) ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 <ScrollView style={{ maxHeight: 260 }}>
-                  {(lists ?? []).map((l) => {
+                  {(lists ?? []).map((l, i) => {
                     const on = !!onLists?.has(l.id);
                     return (
-                      <Pressable key={l.id} style={styles.listRow} disabled={busy || onLists === null} onPress={() => toggleList(l)}>
+                      <Pressable key={l.id} hasTVPreferredFocus={IS_TV && i === 0} style={styles.listRow} disabled={busy || onLists === null} onPress={() => toggleList(l)}>
                         {on ? <PixelCheck /> : <View style={styles.box} />}
                         <Text style={styles.listName}>{l.name}</Text>
                         <Text style={styles.muted}>{l.item_count}</Text>
