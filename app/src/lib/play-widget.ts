@@ -54,10 +54,13 @@ export function setWidgetPlayerReady(ready: boolean) {
   }
 }
 
-export function onWidgetAction(fn: (action: WidgetAction) => void) {
+export function onWidgetAction(fn: (action: WidgetAction) => void | Promise<void>) {
   const sub = widget?.addListener('widgetAction', (e) => {
     widget?.ack?.();
-    fn(e.action);
+    // The handler is async (it may load a book): a failure must not become an unhandled rejection.
+    Promise.resolve()
+      .then(() => fn(e.action))
+      .catch(() => {});
   });
   return () => sub?.remove();
 }

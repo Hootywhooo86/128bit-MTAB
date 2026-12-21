@@ -3,13 +3,14 @@ package expo.modules.playwidget
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.net.Uri
 import expo.modules.kotlin.exception.Exceptions
 import expo.modules.kotlin.modules.Module
 import expo.modules.kotlin.modules.ModuleDefinition
 import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
-import kotlin.concurrent.thread
+import java.util.concurrent.Executors
 
 /** JS side of the widgets: the player saves what's playing here; widget taps come back as events. */
 class PlayWidgetModule : Module() {
@@ -42,7 +43,9 @@ class PlayWidgetModule : Module() {
     Function("update") { key: String, title: String, subtitle: String?, cover: String?, playing: Boolean, accent: Int ->
       val ctx = context.applicationContext
       val prefs = ctx.getSharedPreferences(PlayWidget.PREFS, Context.MODE_PRIVATE)
-      val coverChanged = prefs.getString("cover", null) != cover || !PlayWidget.coverFile(ctx).exists()
+      // (No cover: nothing to fetch, so a missing file is expected.)
+      val coverChanged = prefs.getString("cover", null) != cover ||
+        (!cover.isNullOrBlank() && !PlayWidget.coverFile(ctx).exists())
       // A book is loaded in the player (this run of the app): the widget can play/pause it directly.
       if (bookPlaying && !playing) pausedAt = System.currentTimeMillis()
       bookPlaying = playing
@@ -55,11 +58,16 @@ class PlayWidgetModule : Module() {
         .putBoolean("playing", playing)
         .putInt("accent", accent)
         .apply()
-      if (!coverChanged) {
+      // One cover fetch at a time, never the same one twice at once, and not again and again
+      // for one that failed (the player calls this twice a second).
+      if (!coverChanged || cover == fetchingCover || (cover != null && cover == failedCover)) {
         PlayWidget.refreshAll(ctx)
       } else {
-        thread {
-          saveCover(ctx, cover)
+        fetchingCover = cover
+        coverExecutor.execute {
+          val ok = saveCover(ctx, cover)
+          failedCover = if (ok) null else cover
+          if (fetchingCover == cover) fetchingCover = null
           PlayWidget.refreshAll(ctx)
         }
       }
@@ -68,32 +76,55 @@ class PlayWidgetModule : Module() {
   }
 
   /** Downloads (or reads) the cover and keeps a small square-ish copy for the widgets. */
-  private fun saveCover(ctx: Context, cover: String?) {
+  /** False when the cover couldn't be read (the old one, or the app icon, stays). */
+  private fun saveCover(ctx: Context, cover: String?): Boolean {
     val file = PlayWidget.coverFile(ctx)
     try {
       if (cover.isNullOrBlank()) {
         file.delete()
-        return
+        return true
       }
-      val bytes = if (cover.startsWith("http")) {
-        val conn = URL(cover).openConnection() as HttpURLConnection
-        conn.connectTimeout = 10_000
-        conn.readTimeout = 15_000
-        conn.inputStream.use { it.readBytes() }
-      } else {
-        java.io.File(cover.removePrefix("file://")).readBytes()
+      val bytes = when {
+        cover.startsWith("http") -> {
+          val conn = URL(cover).openConnection() as HttpURLConnection
+          conn.connectTimeout = 10_000
+          conn.readTimeout = 15_000
+          try {
+            conn.inputStream.use { it.readBytes() }
+          } finally {
+            conn.disconnect()
+          }
+        }
+        cover.startsWith("content://") ->
+          ctx.contentResolver.openInputStream(Uri.parse(cover))?.use { it.readBytes() } ?: return false
+        // file:// URLs are %-encoded (spaces as %20): the decoded path is the real file.
+        cover.startsWith("file://") -> java.io.File(Uri.parse(cover).path ?: return false).readBytes()
+        else -> java.io.File(cover).readBytes()
       }
-      val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return
+      val full = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: return false
       // Widgets get a bitmap size budget: keep it around 320 px.
       val scale = 320f / maxOf(full.width, full.height)
       val small = if (scale < 1f) Bitmap.createScaledBitmap(full, (full.width * scale).toInt(), (full.height * scale).toInt(), true) else full
-      FileOutputStream(file).use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      // Written aside, then swapped in: a widget redraw never reads half a file.
+      val tmp = java.io.File(file.parentFile, file.name + ".tmp")
+      FileOutputStream(tmp).use { small.compress(Bitmap.CompressFormat.PNG, 100, it) }
+      if (!tmp.renameTo(file)) {
+        tmp.copyTo(file, overwrite = true)
+        tmp.delete()
+      }
+      return true
     } catch (_: Throwable) {
       // Keep the old cover (or the app icon).
+      return false
     }
   }
 
   companion object {
+    /** Cover downloads, one after another (they write the same file). */
+    private val coverExecutor = Executors.newSingleThreadExecutor()
+    @Volatile private var fetchingCover: String? = null
+    @Volatile private var failedCover: String? = null
+
     @Volatile var live: PlayWidgetModule? = null
 
     /** What the player told us this run of the app (nothing after a restart: then the app handles taps). */
