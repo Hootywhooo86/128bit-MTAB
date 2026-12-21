@@ -8,8 +8,12 @@ const ROOT = path.join(__dirname, 'web');
 const HOME = 'app://128bit/';
 
 // Standard + secure so storage (sign-in, settings) persists and fetch/media work like https.
+// codeCache: V8 keeps the compiled app bundle between launches, so later starts are quicker.
 protocol.registerSchemesAsPrivileged([
-  { scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true } },
+  {
+    scheme: 'app',
+    privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, codeCache: true },
+  },
 ]);
 
 if (!app.requestSingleInstanceLock()) app.quit();
