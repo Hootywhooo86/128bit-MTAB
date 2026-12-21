@@ -35,6 +35,9 @@ class PlayWidgetModule : Module() {
     /** The app got the widget tap and is handling it. */
     Function("ack") { lastAck = System.currentTimeMillis() }
 
+    /** Whether the player has a chapter loaded that a direct play/pause can act on (not idle, failed or ended). */
+    Function("setReady") { ready: Boolean -> playerReady = ready }
+
     /** What's playing (or was last): the widgets redraw; a new cover is fetched in the background. */
     Function("update") { key: String, title: String, subtitle: String?, cover: String?, playing: Boolean, accent: Int ->
       val ctx = context.applicationContext
@@ -97,5 +100,7 @@ class PlayWidgetModule : Module() {
     @Volatile var bookLoaded = false
     @Volatile var bookPlaying = false
     @Volatile var pausedAt = 0L
+    /** The player can take a direct play/pause (set by the app; true for builds that never say). */
+    @Volatile var playerReady = true
   }
 }

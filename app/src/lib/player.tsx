@@ -38,7 +38,7 @@ import { addListening, getStats, markBookFinished } from './stats';
 import { addBookmark as storeBookmark } from './bookmarks';
 import { chapterUrl, getDownloadedBooks, localChapterUri, localRangeReader, updateDownloadedBook } from './downloads';
 import { httpRangeReader, readMp4Chapters } from './mp4-chapters';
-import { onWidgetAction, updateWidget } from './play-widget';
+import { onWidgetAction, setWidgetPlayerReady, updateWidget } from './play-widget';
 import { readPrefs, usePrefs } from './prefs';
 import { addToLibrary, bookFraction, getLibrary, getProgress, getProgressMany, saveProgress } from './storage';
 import { askBackgroundPlaybackOnce } from './torrent-device';
@@ -146,12 +146,40 @@ let lastPlayingAt = 0;
 const STALE_LINK_MS = 30 * 60_000;
 /** Right after a resume seek the position is still settling: don't record it yet. */
 let settleUntil = 0;
+/**
+ * Switching chapter or book: until the new file is in, status updates still describe the old
+ * one (its position, its end). They must not be saved under the new chapter, or a Next near
+ * the end of a chapter reads as "98% of the book" (BOOK COMPLETE, and done on the trackers).
+ */
+let switchingUntil = 0;
+/** A streamed chapter that failed (expired link, dropped connection): reload tries so far. */
+let recoverTries = 0;
+let recoverTimer: ReturnType<typeof setTimeout> | null = null;
+let lastRecoverAt = 0;
+/** The last position heard while playing, so a reload picks up right there. */
+let lastGood = { key: '', chapter: -1, position: 0 };
+const MAX_RECOVER_TRIES = 2;
 let lastLockKey = '';
 let sleepMark: number | null = null;
 let lockScreenOn = false;
 let sleepTimer: ReturnType<typeof setTimeout> | null = null;
 
 let audio: AudioPlayer | null = null;
+
+/**
+ * Playing, or meant to be: buffering (after a seek, a stall, a new chapter) counts, so Pause
+ * pressed then still pauses. `playing` alone is false while buffering.
+ */
+function wantsToPlay(a: AudioPlayer): boolean {
+  try {
+    if (a.playing) return true;
+    // playWhenReady comes from the expo-audio patch (older builds: buffering counts).
+    const ready = (a as unknown as { playWhenReady?: boolean }).playWhenReady;
+    return a.isBuffering && (typeof ready === 'boolean' ? ready : true);
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Loudness of 16 frequency bands of the book, ~20×/s (Android; see the expo-audio patch).
@@ -197,7 +225,7 @@ function getAudio(): AudioPlayer {
       return;
     }
     if (action === 'toggle') {
-      if (a.playing) a.pause();
+      if (wantsToPlay(a)) a.pause();
       else await resume();
       return;
     }
@@ -213,14 +241,36 @@ function onStatus(s: AudioStatus) {
   const p = getAudio();
   const { book, chapterIndex } = state;
   // Resume where we left off once the new chapter has loaded.
+  let seekedNow = false;
   if (s.isLoaded && pendingSeek !== null) {
     const to = pendingSeek;
     pendingSeek = null;
     p.seekTo(to);
     settleUntil = Date.now() + 1500;
+    seekedNow = true;
   }
-  if (!book) return;
+  if (!book) {
+    setWidgetPlayerReady(false);
+    return;
+  }
+  // The widget can play/pause the player directly only while it holds a playable chapter.
+  setWidgetPlayerReady(
+    !state.loading && !s.error && (s.playbackState === 'ready' || s.playbackState === 'buffering'),
+  );
+  // Mid-switch: these updates are about the file being replaced (see switchingUntil).
+  if (state.loading || Date.now() < switchingUntil) return;
   if (s.playing) lastPlayingAt = Date.now();
+  if (s.isLoaded && s.playing && s.currentTime > 0) {
+    lastGood = { key: book.key, chapter: chapterIndex, position: s.currentTime };
+    // Playing fine for a while again: a later failure gets its retries afresh.
+    if (recoverTries && Date.now() - lastRecoverAt > 60_000) recoverTries = 0;
+  }
+  // A streamed chapter stopped working (an expired TorBox link, a dropped connection), however
+  // it was started (lock screen, headset, after a call): reload it with a fresh link.
+  if (s.error || (s.playbackState === 'idle' && Date.now() - lastPlayingAt < 10_000)) {
+    recoverStream(book, chapterIndex);
+    return;
+  }
   if (s.didJustFinish) {
     // The file ended: its last second is where this part of the sitting stopped.
     listenSample({ pos: s.duration || s.currentTime, dur: s.duration });
@@ -258,7 +308,8 @@ function onStatus(s: AudioStatus) {
 
   // Save progress regularly while playing, and when paused.
   const now = Date.now();
-  if (s.isLoaded && !finished && (!s.playing || now - lastSave > SAVE_EVERY_MS)) {
+  // (Not from the update that just asked for the resume seek: its position is the file's start.)
+  if (s.isLoaded && !finished && !seekedNow && (!s.playing || now - lastSave > SAVE_EVERY_MS)) {
     lastSave = now;
     const fraction = bookFraction(book, chapterIndex, s.currentTime, s.duration);
     saveProgress(book.key, {
@@ -288,6 +339,42 @@ function onStatus(s: AudioStatus) {
     if (s.playing !== lastPlaying || (s.playing && now - lastSample >= 10_000)) {
       listenSample({ pos: s.currentTime, dur: s.duration, playing: s.playing });
     }
+  }
+}
+
+/** Reloads the current streamed chapter at the last good spot, a couple of times, with a pause between. */
+function recoverStream(book: PlayableBook, chapterIndex: number) {
+  const chapter = book.chapters[chapterIndex];
+  if (!chapter || recoverTimer || recoverTries >= MAX_RECOVER_TRIES) return;
+  // A downloaded file won't get better by reloading it.
+  if (localChapterUri(book.key, chapter)) return;
+  recoverTries++;
+  lastRecoverAt = Date.now();
+  const at = lastGood.key === book.key && lastGood.chapter === chapterIndex ? lastGood.position : 0;
+  recoverTimer = setTimeout(
+    () => {
+      recoverTimer = null;
+      if (state.book?.key !== book.key || state.chapterIndex !== chapterIndex || state.loading) return;
+      loadChapter(state.book, chapterIndex, at, true, true, true);
+    },
+    recoverTries === 1 ? 1500 : 5000,
+  );
+}
+
+/** Saves where the current book is, before something replaces it. */
+function saveCurrentSpot() {
+  const { book, chapterIndex } = state;
+  if (!book || !audio || finished || state.loading || Date.now() < switchingUntil) return;
+  try {
+    if (!audio.isLoaded) return;
+    const position = audio.currentTime;
+    const fraction = bookFraction(book, chapterIndex, position, audio.duration);
+    // Never "finished" from here: that's for the real end (onStatus / onFinish).
+    if (fraction >= DONE_AT) return;
+    saveProgress(book.key, { chapter: chapterIndex, position, fraction, finished: false });
+    if (isAbsBook(book)) absReportProgress(book, chapterIndex, position, false);
+  } catch {
+    // released
   }
 }
 
@@ -435,16 +522,34 @@ async function detectMarks(target: PlayableBook, index: number, uri: string) {
   updateDownloadedBook(updated);
 }
 
-async function loadChapter(target: PlayableBook, index: number, startAt = 0, autoPlay = true, auto = false) {
+async function loadChapter(
+  target: PlayableBook,
+  index: number,
+  startAt = 0,
+  autoPlay = true,
+  auto = false,
+  /** A reload after a failure (recoverStream): keeps its retry count. */
+  recovery = false,
+) {
   const chapter = target.chapters[index];
-  if (!chapter) return;
+  if (!chapter) {
+    if (state.loading) update({ loading: false });
+    return;
+  }
   const p = getAudio();
   // You picked another chapter (not the next one playing on): a jump, not listening.
   if (!auto && state.book?.key === target.key) markJump();
+  if (!recovery) recoverTries = 0;
+  if (recoverTimer) {
+    clearTimeout(recoverTimer);
+    recoverTimer = null;
+  }
   update({ loading: true, error: null, chapterIndex: index });
   try {
     const uri = await chapterUrl(target.key, chapter);
     pendingSeek = startAt > 0 ? startAt : null;
+    // Updates already on their way still describe the old file: ignore them for a moment.
+    switchingUntil = Date.now() + 1500;
     p.replace({ uri });
     // A fresh link (see resume).
     lastPlayingAt = Date.now();
@@ -481,6 +586,16 @@ async function loadChapter(target: PlayableBook, index: number, startAt = 0, aut
 
 async function playBook(nextBook: PlayableBook, chapter?: number, autoPlay = true) {
   if (autoPlay) askBackgroundPlaybackOnce().catch(() => {});
+  // Keep the exact spot of what was playing (saves only run every 10 s), and stop it while the
+  // new book's place and link are looked up.
+  saveCurrentSpot();
+  if (state.book && state.book.key !== nextBook.key && audio) {
+    try {
+      if (wantsToPlay(audio)) audio.pause();
+    } catch {
+      // released
+    }
+  }
   // No cover (e.g. a TorBox download)? Find one, for the app and the lock screen.
   // Looked up alongside, so playing never waits on it (the widget's Play used to).
   if (!nextBook.cover) {
@@ -494,10 +609,11 @@ async function playBook(nextBook: PlayableBook, chapter?: number, autoPlay = tru
       })
       .catch(() => {});
   }
-  update({ book: nextBook });
+  // loading until loadChapter is done: the old file's updates must not be saved as this book's.
+  update({ book: nextBook, loading: true });
   addToLibrary(nextBook);
   if (chapter !== undefined) return loadChapter(nextBook, chapter, 0, autoPlay);
-  const saved = await getProgress(nextBook.key);
+  const saved = await getProgress(nextBook.key).catch(() => null);
   let index = saved && saved.chapter < nextBook.chapters.length ? saved.chapter : 0;
   let position = saved?.position ?? 0;
   // Audiobookshelf keeps its own position (e.g. from its web player); use it if newer.
@@ -522,8 +638,18 @@ async function resume() {
   if (!book) return void (await resumeLastBook());
   const chapter = book.chapters[chapterIndex];
   const streamed = !!chapter && chapter.ref.type === 'torbox' && !localChapterUri(book.key, chapter);
-  if (streamed && (!a.isLoaded || Date.now() - lastPlayingAt > STALE_LINK_MS)) {
-    return loadChapter(book, chapterIndex, a.currentTime, true, true);
+  // Nothing playable in the player (a failed or never-loaded file): load the chapter again.
+  const dead = !a.isLoaded && !a.isBuffering && !state.loading;
+  if (dead || (streamed && (!a.isLoaded || Date.now() - lastPlayingAt > STALE_LINK_MS))) {
+    let at = a.currentTime;
+    if (!(at > 0)) {
+      if (lastGood.key === book.key && lastGood.chapter === chapterIndex) at = lastGood.position;
+      else {
+        const saved = await getProgress(book.key).catch(() => null);
+        if (saved && saved.chapter === chapterIndex) at = saved.position;
+      }
+    }
+    return loadChapter(book, chapterIndex, at, true, true);
   }
   a.play();
 }
@@ -589,18 +715,64 @@ function previous() {
   else p.seekTo(0);
 }
 
+/** The sleep timer turns the book down over its last seconds instead of cutting it off. */
+const SLEEP_FADE_MS = 10_000;
+let fadeTimer: ReturnType<typeof setInterval> | null = null;
+/** The volume before the fade, put back once paused (or when the timer is changed). */
+let fadeFrom: number | null = null;
+
+function stopFade() {
+  if (fadeTimer) clearInterval(fadeTimer);
+  fadeTimer = null;
+  if (fadeFrom !== null) {
+    try {
+      getAudio().volume = fadeFrom;
+    } catch {
+      // released
+    }
+    fadeFrom = null;
+  }
+}
+
+function sleepNow() {
+  getAudio().pause();
+  setSleep(null);
+  emitFx({ kind: 'sleep' });
+}
+
+function startFade() {
+  const a = getAudio();
+  let from = 1;
+  try {
+    from = a.volume;
+  } catch {
+    // keep 1
+  }
+  fadeFrom = from;
+  const start = Date.now();
+  fadeTimer = setInterval(() => {
+    const t = (Date.now() - start) / SLEEP_FADE_MS;
+    if (t >= 1) return sleepNow();
+    try {
+      a.volume = from * (1 - t);
+    } catch {
+      // released
+    }
+  }, 250);
+}
+
 function setSleep(sleep: Sleep) {
   if (sleepTimer) clearTimeout(sleepTimer);
   sleepTimer = null;
+  stopFade();
   sleepMark = null;
   if (sleep?.kind === 'minutes') {
     sleepTimer = setTimeout(
       () => {
-        getAudio().pause();
-        setSleep(null);
-        emitFx({ kind: 'sleep' });
+        sleepTimer = null;
+        startFade();
       },
-      Math.max(0, sleep.at - Date.now()),
+      Math.max(0, sleep.at - Date.now() - SLEEP_FADE_MS),
     );
   }
   update({ sleep });
@@ -695,7 +867,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     previous,
     hasNext,
     hasPrevious: !!book,
-    toggle: () => (player.playing ? player.pause() : void resume()),
+    toggle: () => (wantsToPlay(player) ? player.pause() : void resume()),
     pause: () => player.pause(),
     seekTo: (s) => {
       markJump();
