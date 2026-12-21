@@ -12,7 +12,7 @@ import {
 import { Image } from 'expo-image';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TrackSheet, type SubtitleChoice } from '@/components/track-sheet';
@@ -144,6 +144,17 @@ export default function WatchScreen() {
   const styles = useStyles();
   const [item, setItem] = useState<WatchItem | null>(getNowWatching);
   const [inPip, setInPip] = useState(false);
+  // In picture-in-picture the screen is paused (Android: "background"). The window can open
+  // without its start event (the PiP button's fallback), so that counts as small-window too;
+  // back in the app, it's over whatever the events said.
+  const [appActive, setAppActive] = useState(() => AppState.currentState === 'active');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      setAppActive(s === 'active');
+      if (s === 'active') setInPip(false);
+    });
+    return () => sub.remove();
+  }, []);
   // "EPISODE CLEAR!": a pixel burst when you pass 90% of an episode or movie.
   const [cleared, setCleared] = useState(0);
   useEffect(() => {
@@ -154,7 +165,11 @@ export default function WatchScreen() {
   const audio = usePlayer();
   const { prefs } = usePrefs();
 
-  const player = useVideoPlayer(item ? toSource(item) : null, (p) => {
+  // The player is made once, from the first video; Next episode / channel up-down swap the
+  // video in it (replaceAsync). Feeding it each new item's source would tear it down and build
+  // another (a double load, a burst of the old sound, picture-in-picture lost).
+  const [firstSource] = useState(() => (item ? toSource(item) : null));
+  const player = useVideoPlayer(firstSource, (p) => {
     // Once a second is enough for the clock, Skip intro and Next episode; addon subtitles ask
     // for 4×/s below (each update redraws the screen).
     p.timeUpdateEventInterval = 1;
@@ -198,13 +213,34 @@ export default function WatchScreen() {
   // cleanups below run, and reading a released player throws (that crashed the app on
   // back), so the cleanups use these instead.
   const known = useRef({ time: 0, duration: 0 });
+  // Swapping to another video (next episode, another channel): from just before the swap until
+  // the new item's effects are set up, the clock belongs to the new video, but the old item's
+  // cleanups (save, Trakt, Tracker, stats) still need the old one's position. Frozen meanwhile.
+  const switching = useRef(false);
   useEffect(() => {
     const sub = player.addListener('timeUpdate', ({ currentTime: t }) => {
+      if (switching.current) return;
       known.current = { time: t, duration: safeDuration(player) || known.current.duration };
     });
     return () => sub.remove();
   }, [player]);
   const lastSaved = useRef(0);
+  // A new item: its own clock from here (the old item's cleanups have run by now).
+  useEffect(() => {
+    if (!switching.current) return;
+    switching.current = false;
+    known.current = { time: 0, duration: 0 };
+    lastSaved.current = 0;
+  }, [item]);
+  /** Before swapping the video: the old one's exact spot, then the clock stops for it. */
+  const freezeForSwitch = useCallback(() => {
+    try {
+      known.current = { time: player.currentTime, duration: safeDuration(player) || known.current.duration };
+    } catch {
+      // released: keep the last known spot
+    }
+    switching.current = true;
+  }, [player]);
 
   // --- Tracks & subtitles ---
   const [sheetOpen, setSheetOpen] = useState(false);
@@ -343,8 +379,11 @@ export default function WatchScreen() {
       cancelled = true;
     };
   }, [subsKey, subsLink]);
-  const subsWanted: boolean | null =
-    prefs.subtitlesFor === 'off'
+  // Subtitles you turned on yourself stay on for the next episode (and off stays off).
+  const [carrySubs, setCarrySubs] = useState(false);
+  const subsWanted: boolean | null = carrySubs
+    ? true
+    : prefs.subtitlesFor === 'off'
       ? false
       : prefs.subtitlesFor === 'all'
         ? true
@@ -420,6 +459,8 @@ export default function WatchScreen() {
       }
     };
     const sub = player.addListener('timeUpdate', ({ currentTime: t }) => {
+      // Mid-swap the clock is the next video's: don't save it as this one's.
+      if (switching.current) return;
       known.current = { time: t, duration: safeDuration(player) || known.current.duration };
       if (Math.abs(t - lastSaved.current) >= SAVE_EVERY_S) {
         lastSaved.current = t;
@@ -625,15 +666,52 @@ export default function WatchScreen() {
       const i = list.findIndex((c) => c.key === item.key);
       const c = list[(i + step + list.length) % list.length];
       const nextItem: WatchItem = { ...item, ...c, live: true, headers: undefined };
+      freezeForSwitch();
       try {
         await player.replaceAsync(toSource(nextItem));
         player.play();
       } catch {
+        switching.current = false;
         return; // left the player
       }
       setItem(nextItem);
     },
-    [item, player],
+    [item, player, freezeForSwitch],
+  );
+
+  // The screen is gone: a next-episode download being waited on stops checking.
+  const alive = useRef(true);
+  useEffect(
+    () => () => {
+      alive.current = false;
+    },
+    [],
+  );
+
+  /** Swaps in the next episode, keeping your subtitle choice. */
+  const startNext = useCallback(
+    async (nextItem: WatchItem) => {
+      if (!alive.current) return;
+      freezeForSwitch();
+      try {
+        await player.replaceAsync(toSource(nextItem));
+        player.play();
+      } catch (e) {
+        switching.current = false;
+        throw e;
+      }
+      // Picked subtitles yourself: on stays on (the next episode's best match), off stays off.
+      if (userPickedSubs.current && subtitle.kind !== 'off') {
+        userPickedSubs.current = false;
+        setCarrySubs(true);
+      }
+      setItem(nextItem);
+      setAddonSubs([]);
+      setSubtitle({ kind: 'off' });
+      setCues([]);
+      setNext({ status: 'idle' });
+    },
+    [player, freezeForSwitch, subtitle.kind],
   );
 
   const playNext = useCallback(async () => {
@@ -647,13 +725,7 @@ export default function WatchScreen() {
       const saved = await getVideoDownload(upNext.id);
       if (saved?.state === 'done' && saved.file) {
         const nextItem: WatchItem = { ...item, key: upNext.id, subtitle: upNext.label, uri: saved.file, headers: undefined, stream: saved.stream, fallback: false };
-        await player.replaceAsync(toSource(nextItem));
-        player.play();
-        setItem(nextItem);
-        setAddonSubs([]);
-        setSubtitle({ kind: 'off' });
-        setCues([]);
-        setNext({ status: 'idle' });
+        await startNext(nextItem);
         return;
       }
       const early = nextPick.current;
@@ -678,6 +750,7 @@ export default function WatchScreen() {
         return;
       }
       const start = async (result: StreamResult): Promise<void> => {
+        if (!alive.current) return;
         if (result.status === 'ready') {
           const nextItem: WatchItem = {
             ...item,
@@ -689,17 +762,16 @@ export default function WatchScreen() {
             stream: pick.stream,
             fallback: false,
           };
-          await player.replaceAsync(toSource(nextItem));
-          player.play();
-          setItem(nextItem);
-          setAddonSubs([]);
-          setSubtitle({ kind: 'off' });
-          setCues([]);
-          setNext({ status: 'idle' });
+          await startNext(nextItem);
         } else if (result.status === 'downloading') {
           setNext({ status: 'downloading', label: upNext.label, progress: result.progress });
           nextTimer.current = setTimeout(
-            () => checkTorboxStream(result.itemId, pick.stream).then(start).catch(fail),
+            () => {
+              if (!alive.current) return;
+              checkTorboxStream(result.itemId, pick.stream)
+                .then(start)
+                .catch((e) => alive.current && fail(e));
+            },
             5000,
           );
         } else {
@@ -710,7 +782,7 @@ export default function WatchScreen() {
     } catch (e) {
       fail(e);
     }
-  }, [item, upNext, next.status, player]);
+  }, [item, upNext, next.status, startNext]);
 
   // The controls' ⏭ button (see the expo-video patch): on when there's a next episode.
   useEffect(() => {
@@ -757,7 +829,7 @@ export default function WatchScreen() {
         fullscreenOptions={{ enable: true }}
       />
       {/* In picture-in-picture only the video shows; our buttons would crowd the small window. */}
-      {inPip ? null : (
+      {inPip || (Platform.OS === 'android' && !appActive) ? null : (
         <>
       {cleared ? (
         <View pointerEvents="none" style={styles.clear}>
