@@ -2,11 +2,12 @@ import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useTraktConnected } from '@/components/trakt-actions';
 import { Button, EmptyState, Input } from '@/components/ui';
-import { PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Radius, Spacing, TvRowPad, gridColumns, makeStyles, tvFont, useColors } from '@/constants/theme';
+import { IS_TV } from '@/constants/tv';
 import { formatDuration } from '@/lib/stats';
 import {
   createList,
@@ -205,7 +206,7 @@ export default function TraktScreen() {
 
   return (
     <View style={styles.screen}>
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={styles.chips}>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0 }} contentContainerStyle={[styles.chips, TvRowPad]}>
         {SECTIONS.map((s) => (
           <Pressable key={s.id} onPress={() => pick(s.id)} style={[styles.chip, section === s.id && styles.chipOn]}>
             <Text style={[styles.chipText, section === s.id && { color: Colors.accentText }]}>{s.label}</Text>
@@ -234,18 +235,29 @@ export default function TraktScreen() {
       ) : section === 'lists' && !openList ? (
         <ScrollView contentContainerStyle={{ padding: Spacing.three, gap: Spacing.two }}>
           {!lists ? <PixelSpinner size="small" color={Colors.accent} /> : null}
-          {lists?.map((l) => (
-            <Pressable key={l.id} style={styles.row} onPress={() => setOpenList(l)} onLongPress={() => confirm(`Delete the list “${l.name}”?`, () => deleteList(l.id).then(() => setRound(round + 1)))}>
-              <Ionicons name="list" size={24} color={Colors.accent} />
-              <View style={{ flex: 1 }}>
-                <Text style={styles.title}>{l.name}</Text>
-                <Text style={styles.muted}>
-                  {l.itemCount} items · {l.privacy}
-                </Text>
+          {lists?.map((l) => {
+            const del = () => confirm(`Delete the list “${l.name}”?`, () => deleteList(l.id).then(() => setRound(round + 1)));
+            return (
+              <View key={l.id} style={{ flexDirection: 'row', gap: Spacing.two }}>
+                <Pressable style={[styles.row, { flex: 1 }]} onPress={() => setOpenList(l)} onLongPress={del}>
+                  <Ionicons name="list" size={24} color={Colors.accent} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={styles.title}>{l.name}</Text>
+                    <Text style={styles.muted}>
+                      {l.itemCount} items · {l.privacy}
+                    </Text>
+                  </View>
+                  <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
+                </Pressable>
+                {/* TV remotes can't hold: a delete button of its own. */}
+                {IS_TV ? (
+                  <Pressable onPress={del} accessibilityLabel={`Delete ${l.name}`} style={[styles.row, { justifyContent: 'center', paddingHorizontal: Spacing.three }]}>
+                    <Ionicons name="trash-outline" size={24} color={Colors.danger} />
+                  </Pressable>
+                ) : null}
               </View>
-              <Ionicons name="chevron-forward" size={18} color={Colors.textSecondary} />
-            </Pressable>
-          ))}
+            );
+          })}
           <Input placeholder="New list name" value={newList} onChangeText={setNewList} />
           <Button
             label="Create list"
@@ -257,7 +269,9 @@ export default function TraktScreen() {
               setRound(round + 1);
             }}
           />
-          <Text style={styles.muted}>Hold a list to delete it. Add titles to lists from their page (Trakt → Lists).</Text>
+          <Text style={styles.muted}>
+            {IS_TV ? 'Add titles to lists from their page (Trakt → Lists).' : 'Hold a list to delete it. Add titles to lists from their page (Trakt → Lists).'}
+          </Text>
         </ScrollView>
       ) : (
         <FlatList
@@ -332,6 +346,11 @@ function ItemRow({ row, onDone }: { row: Row; onDone: () => void }) {
 
 function StatsView({ stats }: { stats: TraktStats }) {
   const styles = useStyles();
+  // As many ~160-wide tiles as fit (2 on a phone, more unfolded or on a TV).
+  const { width } = useWindowDimensions();
+  const pad = Spacing.three * 2;
+  const cols = gridColumns(width - pad, 160, Spacing.two);
+  const tileWidth = Math.floor((width - pad - Spacing.two * (cols - 1)) / cols);
   const tiles = [
     ['Movies watched', String(stats.movies.watched)],
     ['Movie time', formatDuration(stats.movies.minutes * 60)],
@@ -345,7 +364,7 @@ function StatsView({ stats }: { stats: TraktStats }) {
   return (
     <ScrollView contentContainerStyle={styles.tiles}>
       {tiles.map(([label, value]) => (
-        <View key={label} style={styles.tile}>
+        <View key={label} style={[styles.tile, { width: tileWidth }]}>
           <Text style={styles.tileValue}>{value}</Text>
           <Text style={styles.muted}>{label}</Text>
         </View>
@@ -377,11 +396,10 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.surface,
   },
   poster: { width: 46, height: 68, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
-  title: { color: Colors.text, fontWeight: '600', fontSize: 15 },
-  muted: { color: Colors.textSecondary, fontSize: 12 },
+  title: { color: Colors.text, fontWeight: '600', fontSize: tvFont(15) },
+  muted: { color: Colors.textSecondary, fontSize: tvFont(12) },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, padding: Spacing.three },
   tile: {
-    width: '48%',
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
     padding: Spacing.three,

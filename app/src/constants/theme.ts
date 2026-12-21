@@ -115,3 +115,18 @@ export const TvRowPad = IS_TV ? { paddingVertical: 14 } : {};
 export const PosterSize = IS_TV ? { width: 150, height: 225 } : { width: 112, height: 168 };
 
 export const MaxContentWidth = 800;
+
+/**
+ * Small text read from across the room: on TV the little captions, episode lines and badges
+ * scale up (x1.35). `tvFont(12)` is 12 on phones, 16 on TV.
+ */
+export const TvTextScale = IS_TV ? 1.35 : 1;
+export const tvFont = (size: number) => Math.round(size * TvTextScale);
+
+/** Wide enough for two panes side by side (unfolded foldable, tablet, TV, phone on its side). */
+export const TwoPaneWidth = 700;
+
+/** How many columns of `tile`-wide tiles (plus `gap`) fit across `width`: at least `min`. */
+export function gridColumns(width: number, tile: number, gap: number = Spacing.three, min = 2) {
+  return Math.max(min, Math.floor((width + gap) / (tile + gap)));
+}
