@@ -3,7 +3,7 @@
  * new this week and the comic you're in the middle of, each a tap away. Every section hides
  * itself when it has nothing to show; with nothing at all, a few doors into the app.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
