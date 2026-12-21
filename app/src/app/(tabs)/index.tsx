@@ -1,8 +1,8 @@
 import { Redirect } from 'expo-router';
 
-import { HAS_BOOKS } from '@/constants/tv';
+import { IS_TV } from '@/constants/tv';
 
-/** The app opens on Audiobooks (the TV and Windows apps, which have none, on Shows). */
+/** The app opens on Today (the TV app on Shows). */
 export default function Index() {
-  return <Redirect href={HAS_BOOKS ? '/audiobooks' : '/shows'} />;
+  return <Redirect href={IS_TV ? '/shows' : '/home'} />;
 }
