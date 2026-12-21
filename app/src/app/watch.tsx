@@ -920,7 +920,7 @@ const useStyles = makeStyles((Colors) => ({
     fontSize: 22,
     textShadowColor: '#000',
     textShadowOffset: { width: 2, height: 2 },
-    textShadowRadius: 0,
+    textShadowRadius: 1, // Android draws no shadow at 0
   },
   screen: { flex: 1, backgroundColor: '#000' },
   skipButton: {
@@ -1016,7 +1016,7 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: 0,
     textShadowColor: '#000',
     textShadowOffset: { width: 2, height: 2 },
-    textShadowRadius: 0,
+    textShadowRadius: 1, // Android draws no shadow at 0
   },
   nextWrap: { position: 'absolute', right: Spacing.three, bottom: 110, maxWidth: '80%' },
   nextButton: {
