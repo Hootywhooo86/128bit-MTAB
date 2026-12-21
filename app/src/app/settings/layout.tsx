@@ -1,11 +1,13 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { useState } from 'react';
-import { Text, View } from 'react-native';
+import { Platform, Text, View } from 'react-native';
 
 import { Group, SectionTitle, SettingsPage, ToggleRow } from '@/components/settings-ui';
 import { Input } from '@/components/ui';
 import { Spacing, makeStyles, textOn } from '@/constants/theme';
+import { IS_TV } from '@/constants/tv';
 import { ACCENTS, usePrefs } from '@/lib/prefs';
+import { configureSfx, feedback } from '@/lib/sfx';
 import { Pressable } from '@/components/focusable';
 
 export default function LayoutSettings() {
@@ -94,9 +96,41 @@ export default function LayoutSettings() {
           onChange={(v) => setPref('amoled', v)}
         />
       </Group>
+
+      <SectionTitle>Sound & feel</SectionTitle>
+      <Group>
+        <ToggleRow
+          title="Sound effects"
+          subtitle="Little 8-bit blips and a fanfare when you finish a book. Quiet while a book or video plays."
+          value={prefs.sounds}
+          onChange={(v) => {
+            setPref('sounds', v);
+            if (v) {
+              configureSfx({ sounds: true, haptics: prefs.haptics });
+              feedback('toggleOn');
+            }
+          }}
+        />
+        {CAN_VIBRATE ? (
+          <ToggleRow
+            title="Haptics"
+            subtitle="A small vibration on taps and switches."
+            value={prefs.haptics}
+            onChange={(v) => {
+              setPref('haptics', v);
+              if (v) {
+                configureSfx({ sounds: prefs.sounds, haptics: true });
+                feedback('toggleOn', 'select');
+              }
+            }}
+          />
+        ) : null}
+      </Group>
     </SettingsPage>
   );
 }
+
+const CAN_VIBRATE = !IS_TV && (Platform.OS === 'android' || Platform.OS === 'ios');
 
 /** A spread of extra colours for one-tap "Custom". */
 const HUES = [

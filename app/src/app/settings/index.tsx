@@ -48,7 +48,7 @@ const ITEMS: Item[] = [
   { section: 'Sources', icon: 'book', title: 'Comics', subtitle: 'Suwayomi, extension repos, extensions and the reader', words: 'comics manga suwayomi keiyoushi extensions reader webtoon', go: '/settings/comics', show: HAS_COMICS },
   { section: 'Sources', icon: 'link', title: 'Integrations', subtitle: 'TorBox, TMDB, MDBList and Audiobookshelf', words: 'torbox debrid key api tmdb mdblist audiobookshelf abs server', go: '/settings/integrations' },
 
-  { section: 'Look', icon: 'color-palette', title: 'Layout', subtitle: 'Accent colour and AMOLED black', words: 'theme colour color accent amoled black dark', go: '/settings/layout' },
+  { section: 'Look', icon: 'color-palette', title: 'Layout', subtitle: 'Accent colour, AMOLED black, sounds', words: 'theme colour color accent amoled black dark sound effects sfx haptics vibration vibrate', go: '/settings/layout' },
 
   { section: 'About', icon: 'information-circle', title: 'About 128bit', subtitle: 'Version, updates, data sources', words: 'version build update install new', go: '/settings/about' },
   { section: 'About', icon: 'cafe', title: 'Buy me a Ko-fi', subtitle: 'Enjoying 128bitPlay? Support it at ko-fi.com/128bit', words: 'support donate', go: () => Linking.openURL('https://ko-fi.com/128bit') },
