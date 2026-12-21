@@ -44,7 +44,18 @@ export async function getStats(): Promise<Stats> {
   return cache!;
 }
 
+const changeListeners = new Set<() => void>();
+
+/** Called whenever something is recorded (XP and badges watch this: lib/xp.ts). */
+export function onStatsChange(fn: () => void) {
+  changeListeners.add(fn);
+  return () => {
+    changeListeners.delete(fn);
+  };
+}
+
 function scheduleSave() {
+  changeListeners.forEach((l) => l());
   dirty = true;
   if (timer) return;
   timer = setTimeout(() => {
@@ -196,6 +207,7 @@ export function streaks(s: Stats) {
 export async function resetStats() {
   cache = empty();
   await AsyncStorage.setItem(KEY, JSON.stringify(cache));
+  changeListeners.forEach((l) => l());
 }
 
 /** "3 h 12 min", "45 min", "<1 min". */

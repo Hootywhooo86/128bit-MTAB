@@ -5,7 +5,7 @@
  * a still frame when the phone's "Remove animations" / reduce-motion setting is on.
  */
 import { Image } from 'expo-image';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import {
   AccessibilityInfo,
   Animated,
@@ -20,7 +20,9 @@ import {
 } from 'react-native';
 
 import { PixelFont, PosterSize, useColors } from '@/constants/theme';
+import { BadgeArt } from '@/components/badges';
 import { onFx, type Fx } from '@/lib/fx-events';
+import { startXpWatch } from '@/lib/xp';
 
 // --- Reduce motion ------------------------------------------------------------------------
 
@@ -469,13 +471,69 @@ export function BootSplash() {
 
 // --- Over everything: level-up and CRT off ----------------------------------------------------------
 
-/** Mounted once at the root: "BOOK COMPLETE!" when you finish a book, and the CRT switch-off. */
+/**
+ * Mounted once at the root: "BOOK COMPLETE!" when you finish a book, "LEVEL UP!" and
+ * "BADGE UNLOCKED" (lib/xp.ts), and the CRT switch-off. Celebrations wait their turn;
+ * the switch-off goes straight away.
+ */
 export function FxOverlay() {
-  const [fx, setFx] = useState<(Fx & { id: number }) | null>(null);
-  useEffect(() => onFx((f) => setFx({ ...f, id: Date.now() })), []);
+  const [queue, setQueue] = useState<(Fx & { id: number })[]>([]);
+  useEffect(() => {
+    let n = 0;
+    const off = onFx((f) => {
+      const item = { ...f, id: Date.now() * 100 + (n++ % 100) };
+      setQueue((q) => (f.kind === 'sleep' ? [item] : [...q, item].slice(-6)));
+    });
+    startXpWatch();
+    return off;
+  }, []);
+  const close = useCallback(() => setQueue((q) => q.slice(1)), []);
+  const fx = queue[0];
   if (!fx) return null;
-  const close = () => setFx(null);
-  return fx.kind === 'bookComplete' ? <LevelUp key={fx.id} fx={fx} onDone={close} /> : <CrtOff key={fx.id} onDone={close} />;
+  if (fx.kind === 'bookComplete') return <LevelUp key={fx.id} fx={fx} onDone={close} />;
+  if (fx.kind === 'levelUp' || fx.kind === 'badge') return <Unlock key={fx.id} fx={fx} onDone={close} />;
+  return <CrtOff key={fx.id} onDone={close} />;
+}
+
+/** "LEVEL UP!" with the new level in a big pixel box, or "BADGE UNLOCKED" with the badge. */
+function Unlock({ fx, onDone }: { fx: Extract<Fx, { kind: 'levelUp' | 'badge' }>; onDone: () => void }) {
+  const Colors = useColors();
+  const t = useValue(0);
+  useEffect(() => {
+    Animated.sequence([
+      Animated.spring(t, { toValue: 1, useNativeDriver: true, speed: 10, bounciness: 12 }),
+      Animated.delay(2200),
+      Animated.timing(t, { toValue: 0, duration: 250, useNativeDriver: true }),
+    ]).start(onDone);
+  }, [t, onDone]);
+  const scale = t.interpolate({ inputRange: [0, 1], outputRange: [0.5, 1] });
+  const level = fx.kind === 'levelUp';
+  return (
+    <Animated.View
+      pointerEvents="none"
+      accessibilityLiveRegion="polite"
+      accessibilityLabel={level ? `Level up! Level ${fx.level}, ${fx.title}` : `Badge unlocked: ${fx.name}`}
+      style={[StyleSheet.absoluteFill, styles.center, { backgroundColor: 'rgba(0,0,0,0.75)', opacity: t }]}>
+      <Animated.View style={[styles.center, { transform: [{ scale }], gap: 14 }]}>
+        <View style={[styles.center, { width: 140, height: 140 }]}>
+          <PixelBurst size={240} />
+          {level ? (
+            <View style={[styles.center, styles.lvBox, { backgroundColor: Colors.accent }]}>
+              <Text style={[styles.lvSmall, { color: Colors.accentText }]}>LV</Text>
+              <Text style={[styles.lvBig, { color: Colors.accentText }]}>{fx.level}</Text>
+            </View>
+          ) : (
+            <BadgeArt id={fx.badge} size={112} />
+          )}
+        </View>
+        <Text style={[styles.levelTitle, { color: Colors.accent }]}>{level ? 'LEVEL UP!' : 'BADGE UNLOCKED'}</Text>
+        <Text style={styles.levelBook} numberOfLines={2}>
+          {level ? fx.title : fx.name}
+        </Text>
+        {level ? null : <Text style={styles.levelCount}>{fx.desc}</Text>}
+      </Animated.View>
+    </Animated.View>
+  );
 }
 
 function LevelUp({ fx, onDone }: { fx: Extract<Fx, { kind: 'bookComplete' }>; onDone: () => void }) {
@@ -551,6 +609,9 @@ const styles = StyleSheet.create({
   levelTitle: { fontFamily: PixelFont, fontSize: 28, textAlign: 'center' },
   levelBook: { color: '#fff', fontSize: 16, fontWeight: '700', textAlign: 'center', maxWidth: 280 },
   levelCount: { color: '#bbb', fontFamily: PixelFont, fontSize: 16 },
+  lvBox: { minWidth: 104, paddingHorizontal: 12, paddingVertical: 8, borderBottomWidth: 6, borderBottomColor: 'rgba(0,0,0,0.35)' },
+  lvSmall: { fontFamily: PixelFont, fontSize: 16 },
+  lvBig: { fontFamily: PixelFont, fontSize: 56, lineHeight: 62 },
 });
 
 // --- Typewriter --------------------------------------------------------------------------------

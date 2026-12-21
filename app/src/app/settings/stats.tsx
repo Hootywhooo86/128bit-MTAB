@@ -4,9 +4,11 @@ import { Alert, Platform, Text, View } from 'react-native';
 
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { BadgeGrid, LevelCard } from '@/components/badges';
 import { PixelFlame } from '@/components/fx';
 import { dayKey, formatDuration, getStats, resetStats, streaks, summarize, type Stats } from '@/lib/stats';
 import { Pressable } from '@/components/focusable';
+import { computeProgress, XP_RULES } from '@/lib/xp';
 
 // Chart series colours (validated for colour-blind separation and contrast on the dark surfaces).
 const LISTEN = '#3987e5';
@@ -46,6 +48,7 @@ export default function StatsScreen() {
     (a, b) => b - a,
   );
   const streak = streaks(stats);
+  const progress = computeProgress(stats);
 
   const books = Object.values(stats.books).sort((a, b) => b.seconds - a.seconds);
   const watched = Object.values(stats.watched);
@@ -80,6 +83,16 @@ export default function StatsScreen() {
 
   return (
     <SettingsPage>
+      <LevelCard p={progress} />
+      <Text style={styles.xpHow}>
+        XP: {XP_RULES.listenMinute} per minute listened or watched · {XP_RULES.chapter} per chapter · +{XP_RULES.bookFinished} a book ·
+        +{XP_RULES.movieFinished} a movie · +{XP_RULES.episodeFinished} an episode · daily streak bonus
+      </Text>
+
+      <SectionTitle>{`Badges · ${progress.unlocked}/${progress.badges.length}`}</SectionTitle>
+      <BadgeGrid p={progress} />
+
+      <SectionTitle>Totals</SectionTitle>
       <View style={styles.tiles}>
         <Tile value={formatDuration(listenTotal)} label="Listening" />
         <Tile value={formatDuration(watchTotal)} label="Watching" />
@@ -293,5 +306,6 @@ const useStyles = makeStyles((Colors) => ({
   yearChip: { paddingHorizontal: Spacing.three, paddingVertical: 6, borderRadius: Radius.lg, backgroundColor: Colors.surface },
   yearChipOn: { backgroundColor: Colors.accent },
   yearText: { color: Colors.text, fontWeight: '700' },
+  xpHow: { color: Colors.textSecondary, fontSize: 11, marginTop: Spacing.two },
   since: { color: Colors.textSecondary, fontSize: 12, marginVertical: Spacing.three },
 }));
