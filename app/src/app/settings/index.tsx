@@ -31,7 +31,7 @@ const ITEMS: Item[] = [
   },
   { section: 'Account', icon: 'sync', title: 'Tracking', subtitle: 'Trakt, Simkl and 128bit Tracker lists', words: 'trakt simkl scrobble watched tracker lists calendar', go: '/settings/tracking' },
   { section: 'Account', icon: 'stats-chart', title: 'Statistics', subtitle: 'Listening, watching and reading time', words: 'stats time hours streak', go: '/settings/stats' },
-  { section: 'Account', icon: 'save', title: 'Backup & restore', subtitle: 'Save everything to a file, or bring it back', words: 'backup restore export import file new phone transfer', go: '/settings/backup' },
+  { section: 'Account', icon: 'save', title: 'Backup & restore', subtitle: 'Save everything to a file, or bring it back', words: 'backup restore export import file new phone transfer', go: '/settings/backup', show: !IS_TV },
 
   { section: 'Watch & listen', icon: 'play', title: 'Playback', subtitle: 'Subtitles, skip times, speed, player look and stream order', words: 'subtitles captions cc english audio language skip intro speed resume stream quality size 4k hdr player look cassette sleep battery notification keep next episodes', go: '/settings/playback' },
   {

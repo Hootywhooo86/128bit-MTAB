@@ -136,7 +136,12 @@ export async function getProgressMany(bookKeys: string[]): Promise<Record<string
   const pairs = await AsyncStorage.multiGet(bookKeys.map(KEYS.progress));
   const out: Record<string, Progress> = {};
   pairs.forEach(([, raw], i) => {
-    if (raw) out[bookKeys[i]] = JSON.parse(raw);
+    if (!raw) return;
+    try {
+      out[bookKeys[i]] = JSON.parse(raw);
+    } catch {
+      // unreadable: as if not started
+    }
   });
   return out;
 }

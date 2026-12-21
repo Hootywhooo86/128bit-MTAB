@@ -23,7 +23,7 @@ import { installDefaultAddons } from '@/lib/addons';
 import { PlayerProvider } from '@/lib/player';
 import { PrefsProvider, readPrefs, usePrefs } from '@/lib/prefs';
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
 
 /**
  * Background work that isn't needed to draw the first screen: started a few seconds after
@@ -98,7 +98,7 @@ function AppNavigator() {
 
   // Keep the splash screen up until the saved theme is known, so it doesn't flash.
   useEffect(() => {
-    if (loaded) SplashScreen.hideAsync();
+    if (loaded) SplashScreen.hideAsync().catch(() => {});
   }, [loaded]);
 
   // First launch: add Cinemeta + OpenSubtitles so there's something to browse right away.

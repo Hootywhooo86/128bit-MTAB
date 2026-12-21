@@ -4,7 +4,7 @@ import { Text, View } from 'react-native';
 import { Group, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { Body, Button } from '@/components/ui';
 import { Spacing, useColors } from '@/constants/theme';
-import { restoreBackup, saveBackup } from '@/lib/backup';
+import { reloadApp, restoreBackup, saveBackup } from '@/lib/backup';
 
 /** Settings → Backup & restore. */
 export default function BackupScreen() {
@@ -21,7 +21,10 @@ export default function BackupScreen() {
         if (name) setNote({ text: `Saved ${name}. Keep it somewhere safe: it has your TorBox and other keys.`, ok: true });
       } else {
         const n = await restoreBackup();
-        if (n !== null) setNote({ text: `Restored ${n} things. Close and reopen the app to finish.`, ok: true });
+        if (n !== null) {
+          setNote({ text: `Restored ${n} things. Close and reopen the app to finish.`, ok: true });
+          setTimeout(reloadApp, 1500); // shows the note first; release phone builds can't restart themselves
+        }
       }
     } catch (e) {
       setNote({ text: e instanceof Error ? e.message : String(e), ok: false });

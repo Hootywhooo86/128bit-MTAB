@@ -45,12 +45,28 @@ export async function chapterUrl(bookKey: string, chapter: Chapter): Promise<str
 }
 
 export async function getDownloadedBooks(): Promise<PlayableBook[]> {
-  const raw = await AsyncStorage.getItem(INDEX_KEY);
-  return raw ? JSON.parse(raw) : [];
+  try {
+    const raw = await AsyncStorage.getItem(INDEX_KEY);
+    const list = raw ? JSON.parse(raw) : [];
+    return Array.isArray(list) ? list : [];
+  } catch {
+    return []; // unreadable: as if none
+  }
 }
 
-async function setIndex(books: PlayableBook[]) {
-  await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(books));
+/**
+ * Changes to the downloads list run one after another: two at once (a download starting while
+ * another book is deleted) would each read the old list and one change would be lost.
+ */
+let indexQueue: Promise<unknown> = Promise.resolve();
+
+function updateIndex(change: (books: PlayableBook[]) => PlayableBook[] | null): Promise<void> {
+  const next = indexQueue.then(async () => {
+    const books = change(await getDownloadedBooks());
+    if (books) await AsyncStorage.setItem(INDEX_KEY, JSON.stringify(books));
+  });
+  indexQueue = next.catch(() => {});
+  return next;
 }
 
 // --- Live progress (the Downloads tab shows books while they download) -----------------
@@ -103,8 +119,7 @@ export function downloadBook(
 async function runDownload(book: PlayableBook, onProgress?: (done: number, total: number) => void) {
   if (!offlineSupported) throw new Error('Offline downloads are only available on iOS and Android');
   bookDir(book.key).create({ intermediates: true, idempotent: true });
-  const books = await getDownloadedBooks();
-  await setIndex([book, ...books.filter((b) => b.key !== book.key)]);
+  await updateIndex((books) => [book, ...books.filter((b) => b.key !== book.key)]);
 
   const n = book.chapters.length;
   const sizes = book.chapters.map((c) => c.size ?? 0);
@@ -173,8 +188,7 @@ export async function deleteDownload(bookKey: string) {
     const dir = bookDir(bookKey);
     if (dir.exists) dir.delete();
   }
-  const books = await getDownloadedBooks();
-  await setIndex(books.filter((b) => b.key !== bookKey));
+  await updateIndex((books) => books.filter((b) => b.key !== bookKey));
 }
 
 export function isBookDownloaded(book: PlayableBook) {
@@ -206,8 +220,7 @@ export function localRangeReader(bookKey: string, chapter: Chapter) {
 
 /** Saves an updated copy of a downloaded book (e.g. once its chapter markers are known). */
 export async function updateDownloadedBook(book: PlayableBook) {
-  const books = await getDownloadedBooks();
-  if (books.some((b) => b.key === book.key)) {
-    await setIndex(books.map((b) => (b.key === book.key ? book : b)));
-  }
+  await updateIndex((books) =>
+    books.some((b) => b.key === book.key) ? books.map((b) => (b.key === book.key ? book : b)) : null,
+  );
 }
