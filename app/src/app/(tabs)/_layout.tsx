@@ -80,6 +80,8 @@ function useComicsComing() {
 
 /** Tabs whose page has a search box (Search in the TV tab bar opens it). */
 const SEARCHABLE = new Set(['shows', 'movies', 'anime', 'live']);
+/** Each press of Search is a new param value, so the box re-opens (and focuses) every time. */
+let searchPresses = 0;
 
 /**
  * TV: no page headers (they ate a fifth of the screen); Search and Settings sit at the right
@@ -89,7 +91,7 @@ function TvTabBar(props: BottomTabBarProps) {
   const Colors = useColors();
   const current = props.state.routes[props.state.index]?.name;
   const search = () =>
-    props.navigation.navigate(SEARCHABLE.has(current) ? current : 'shows', { search: String(Date.now()) });
+    props.navigation.navigate(SEARCHABLE.has(current) ? current : 'shows', { search: String(++searchPresses) });
   const button = (name: IconName, label: string, onPress: () => void) => (
     <Pressable
       key={label}
