@@ -919,7 +919,8 @@ const useStyles = makeStyles((Colors) => ({
     fontFamily: PixelFont,
     fontSize: 22,
     textShadowColor: '#000',
-    textShadowRadius: 6,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 0,
   },
   screen: { flex: 1, backgroundColor: '#000' },
   skipButton: {
@@ -1012,9 +1013,10 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.55)',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 0,
     textShadowColor: '#000',
-    textShadowRadius: 3,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 0,
   },
   nextWrap: { position: 'absolute', right: Spacing.three, bottom: 110, maxWidth: '80%' },
   nextButton: {
@@ -1024,7 +1026,10 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.accent,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    borderRadius: 24,
+    borderRadius: 0,
+    borderWidth: 2,
+    borderColor: '#000',
+    boxShadow: '3px 3px 0px #000000',
   },
   nextLabel: { color: Colors.accentText, fontWeight: '800', flexShrink: 1 },
   nextStatus: {
@@ -1034,7 +1039,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.75)',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    borderRadius: 24,
+    borderRadius: 0,
   },
   nextStatusText: { color: '#fff', fontWeight: '600', flexShrink: 1 },
 }));

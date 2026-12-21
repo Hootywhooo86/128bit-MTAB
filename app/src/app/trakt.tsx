@@ -356,7 +356,7 @@ function StatsView({ stats }: { stats: TraktStats }) {
 const useStyles = makeStyles((Colors) => ({
   screen: { flex: 1, backgroundColor: Colors.background },
   chips: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  chip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 999, backgroundColor: Colors.surfaceRaised },
+  chip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 0, backgroundColor: Colors.surfaceRaised },
   chipOn: { backgroundColor: Colors.accent },
   chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },
   segment: {
@@ -375,7 +375,7 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: Radius.md,
     backgroundColor: Colors.surface,
   },
-  poster: { width: 46, height: 68, borderRadius: 6, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
+  poster: { width: 46, height: 68, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
   title: { color: Colors.text, fontWeight: '600', fontSize: 15 },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, padding: Spacing.three },

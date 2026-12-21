@@ -253,7 +253,7 @@ const useStyles = makeStyles((Colors) => ({
   logo: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',

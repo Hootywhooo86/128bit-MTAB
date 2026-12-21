@@ -73,7 +73,7 @@ const useStyles = makeStyles((Colors) => ({
   play: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 0,
     backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',

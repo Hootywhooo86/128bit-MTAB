@@ -224,7 +224,7 @@ const useStyles = makeStyles((Colors) => ({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.four },
   modal: { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.four, gap: Spacing.three },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
-  num: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surfaceRaised },
+  num: { width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surfaceRaised },
   numText: { color: Colors.text, fontSize: 17, fontWeight: '800' },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
   listName: { color: Colors.text, fontWeight: '600', fontSize: 15, flex: 1 },

@@ -194,7 +194,7 @@ const useStyles = makeStyles((Colors) => ({
   handle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 0,
     backgroundColor: Colors.border,
     alignSelf: 'center',
     marginTop: Spacing.two,

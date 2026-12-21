@@ -358,7 +358,7 @@ const useStyles = makeStyles((Colors) => ({
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   small: { color: Colors.textSecondary, fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  icon: { width: 36, height: 36, borderRadius: 8, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
+  icon: { width: 36, height: 36, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
   name: { color: Colors.text, fontWeight: '600', fontSize: 15 },
   action: { color: Colors.accent, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

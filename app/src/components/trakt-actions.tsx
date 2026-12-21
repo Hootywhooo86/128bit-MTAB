@@ -366,7 +366,7 @@ const useStyles = makeStyles((Colors) => ({
   num: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 0,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: Colors.surfaceRaised,

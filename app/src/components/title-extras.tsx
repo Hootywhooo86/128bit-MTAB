@@ -175,7 +175,7 @@ const useStyles = makeStyles((Colors) => ({
   photo: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: 0,
     overflow: 'hidden',
     backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',

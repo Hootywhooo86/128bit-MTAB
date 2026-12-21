@@ -446,7 +446,7 @@ const useStyles = makeStyles((Colors) => ({
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
   },
   badgeText: { color: Colors.textSecondary, fontSize: 11, fontWeight: '600' },

@@ -346,7 +346,7 @@ const useStyles = makeStyles((Colors) => ({
   statDivider: { width: 1, backgroundColor: Colors.border },
   card: {
     backgroundColor: Colors.surface,
-    borderRadius: 24,
+    borderRadius: 0,
     padding: Spacing.three,
     gap: Spacing.three,
     marginBottom: Spacing.two,
@@ -362,7 +362,7 @@ const useStyles = makeStyles((Colors) => ({
   logo: {
     width: 64,
     height: 64,
-    borderRadius: 16,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
     overflow: 'hidden',
     alignItems: 'center',

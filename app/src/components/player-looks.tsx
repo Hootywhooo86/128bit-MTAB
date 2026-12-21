@@ -468,7 +468,7 @@ const s = StyleSheet.create({
   padArm: { position: 'absolute', width: 40, height: 40, backgroundColor: '#111111' },
   padText: { color: '#9C9CB4', fontFamily: PixelFont, fontSize: 11 },
   abRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  round: { borderRadius: 999 },
+  round: { borderRadius: 0 },
   keyLabel: { color: '#9C9CB4', fontFamily: PixelFont, fontSize: 11 },
   selectRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 4 },
   pill: { backgroundColor: '#111111', paddingHorizontal: 14, paddingVertical: 6 },

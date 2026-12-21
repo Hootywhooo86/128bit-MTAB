@@ -272,7 +272,7 @@ const useStyles = makeStyles((Colors) => ({
   },
   legend: { flexDirection: 'row', gap: Spacing.four },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  swatch: { width: 10, height: 10, borderRadius: 2 },
+  swatch: { width: 10, height: 10, borderRadius: 0 },
   legendText: { color: Colors.textSecondary, fontSize: 12 },
   readout: { color: Colors.text, fontSize: 13 },
   chart: {

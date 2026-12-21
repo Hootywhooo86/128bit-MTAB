@@ -399,7 +399,7 @@ const useStyles = makeStyles((Colors) => ({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
   },
   chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },

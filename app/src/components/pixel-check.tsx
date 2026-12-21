@@ -12,7 +12,7 @@ export function PixelCheck({ size = 22 }: { size?: number }) {
   return (
     <View
       accessibilityLabel="Watched"
-      style={{ width: size, height: size, backgroundColor: Colors.accent, borderRadius: px * 0.6 }}>
+      style={{ width: size, height: size, backgroundColor: Colors.accent, borderRadius: 0 }}>
       {PIXELS.map(([x, y]) => (
         <View
           key={`${x}:${y}`}

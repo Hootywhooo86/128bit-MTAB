@@ -259,7 +259,7 @@ export default function TrackingSettings() {
 
 const useStyles = makeStyles(() => ({
   trakt: {
-    borderRadius: 28,
+    borderRadius: 0,
     padding: Spacing.four,
     gap: Spacing.two,
     marginTop: Spacing.two,
