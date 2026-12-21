@@ -157,7 +157,7 @@ const FEATURES: { icon: IconName; label: string; on: boolean }[] = [
   { icon: 'tv-outline', label: 'Shows', on: true },
   { icon: 'film-outline', label: 'Movies', on: true },
   { icon: 'sparkles-outline', label: 'Anime', on: true },
-  { icon: 'radio-outline', label: 'Live TV', on: true },
+  { icon: 'radio', label: 'Live TV', on: true },
   { icon: 'headset-outline', label: 'Audiobooks', on: HAS_BOOKS },
   { icon: 'book-outline', label: 'Comics', on: HAS_COMICS },
 ];
@@ -273,14 +273,14 @@ function WelcomeTour({ onDone }: { onDone: () => void }) {
   else if (page === 1)
     actions = (
       <>
-        <BigButton label="SIGN IN" icon="person-circle-outline" primary focus onPress={() => visit('/settings/account')} />
+        <BigButton label="SIGN IN" icon="person-circle" primary focus onPress={() => visit('/settings/account')} />
         <BigButton label="LATER" onPress={next} />
       </>
     );
   else if (page === 2)
     actions = (
       <>
-        <BigButton label="ADD KEY" icon="key-outline" primary focus onPress={() => visit('/settings/integrations')} />
+        <BigButton label="ADD KEY" icon="key" primary focus onPress={() => visit('/settings/integrations')} />
         <BigButton label="LATER" onPress={next} />
       </>
     );
