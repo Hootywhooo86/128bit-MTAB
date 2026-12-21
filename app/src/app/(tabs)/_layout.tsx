@@ -1,6 +1,6 @@
 import Ionicons from '@/components/pixel-icons';
 import { BottomTabBar, Tabs, type BottomTabBarButtonProps } from 'expo-router/js-tabs';
-import { useEffect, useState, type ComponentProps } from 'react';
+import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
 import { Image, View, type ColorValue } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
@@ -14,13 +14,40 @@ import { activeComicCount, getComicWanted, onComicWanted } from '@/lib/comic-gra
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
+/** The selected tab's icon sits on a little pixel plate (accent-tinted, accent border). */
+function Plate({ focused, children }: { focused: boolean; children: ReactNode }) {
+  const Colors = useColors();
+  return (
+    <View>
+      {focused && !IS_TV ? (
+        <View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            left: -8,
+            right: -8,
+            top: -3,
+            bottom: -3,
+            backgroundColor: `${Colors.accent}2E`,
+            borderWidth: Pixel.border,
+            borderColor: Colors.accent,
+          }}
+        />
+      ) : null}
+      {children}
+    </View>
+  );
+}
+
 // Each tab icon does a quick 8-bit wiggle when its tab is picked.
 const icon = (name: IconName) =>
   function TabBarIcon({ color, size, focused }: { color: ColorValue; size: number; focused: boolean }) {
     return (
-      <Wiggle focused={focused}>
-        <Ionicons name={name} color={color} size={size} />
-      </Wiggle>
+      <Plate focused={focused}>
+        <Wiggle focused={focused}>
+          <Ionicons name={name} color={color} size={size} />
+        </Wiggle>
+      </Plate>
     );
   };
 
@@ -73,7 +100,8 @@ export default function TabLayout() {
         )
       }
       screenOptions={{
-        headerStyle: { backgroundColor: Colors.background },
+        // A 2px pixel rule under the header.
+        headerStyle: { backgroundColor: Colors.background, borderBottomWidth: Pixel.border, borderBottomColor: Colors.border },
         headerTintColor: Colors.text,
         headerShadowVisible: false,
         headerTitleStyle: { fontFamily: PixelFontBold, fontSize: 28 },
@@ -132,9 +160,11 @@ export default function TabLayout() {
         options={{
           title: 'Anime',
           tabBarIcon: ({ focused, size }) => (
-            <Wiggle focused={focused}>
-              <AnimeIcon focused={focused} size={size} accent={Colors.accent} />
-            </Wiggle>
+            <Plate focused={focused}>
+              <Wiggle focused={focused}>
+                <AnimeIcon focused={focused} size={size} accent={Colors.accent} />
+              </Wiggle>
+            </Plate>
           ),
         }}
       />
@@ -147,7 +177,19 @@ export default function TabLayout() {
           tabBarIcon: icon('book-outline'),
           // Downloads carry on in the background; the badge shows how many are coming.
           tabBarBadge: comicsComing || undefined,
-          tabBarBadgeStyle: { backgroundColor: Colors.accent, color: Colors.accentText, fontSize: 10 },
+          // A square pixel badge with a hard black edge.
+          tabBarBadgeStyle: {
+            backgroundColor: Colors.accent,
+            color: Colors.accentText,
+            fontFamily: PixelFont,
+            fontSize: 10,
+            borderRadius: 0,
+            borderWidth: 2,
+            borderColor: '#000000',
+            minWidth: 18,
+            height: 18,
+            lineHeight: 14,
+          },
         }}
       />
     </Tabs>

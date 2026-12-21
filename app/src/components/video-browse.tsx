@@ -16,8 +16,8 @@ import {
 
 import { CalendarRow } from '@/components/calendar';
 import { FadeIn, PosterSkeletons, usePressScale, PixelSpinner } from '@/components/fx';
-import { Body, Button, EmptyState, Heading, Input, ProgressBar } from '@/components/ui';
-import { PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
+import { Body, Button, EmptyState, Heading, Input, Notches, ProgressBar } from '@/components/ui';
+import { Pixel, PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
 import { fetchMetas, isBrowsable, supportsSearch, catalogTab } from '@/lib/addons';
 import { useAddons } from '@/lib/hooks';
 import { searchAnilist } from '@/lib/anilist';
@@ -510,6 +510,7 @@ export function PosterTile({
             {meta.name}
           </Text>
         )}
+        <Notches />
       </Animated.View>
       <Text numberOfLines={1} style={styles.tileTitle}>
         {meta.name}
@@ -529,7 +530,10 @@ const useStyles = makeStyles((Colors) => ({
     height: PosterSize.height,
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
+    // A framed pixel poster: 2px edge, hard drop shadow, notched corners.
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
     alignItems: 'center',
     justifyContent: 'center',
   },

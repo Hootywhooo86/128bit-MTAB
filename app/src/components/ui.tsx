@@ -204,6 +204,7 @@ export function Cover({
       ) : (
         <Text style={styles.coverFallback}>128</Text>
       )}
+      <Notches />
     </View>
   );
 }
@@ -401,7 +402,10 @@ const useStyles = makeStyles((Colors) => ({
   cover: {
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
+    // A framed pixel cover: 2px edge, hard drop shadow, notched corners.
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
     alignItems: 'center',
     justifyContent: 'center',
   },
