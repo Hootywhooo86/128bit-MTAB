@@ -13,6 +13,7 @@ import { AppState, Text, View } from 'react-native';
 
 import { Pixel, PixelFontBold, useColors } from '@/constants/theme';
 import { BootSplash, FxOverlay } from '@/components/fx';
+import { FirstRunPopups } from '@/components/welcome';
 import { HAS_BOOKS, IS_TV } from '@/constants/tv';
 import { syncHistoryToTracker } from '@/lib/tracker-sync';
 import { onAccount, startAccountSync, syncNow } from '@/lib/account';
@@ -317,6 +318,8 @@ function AppNavigator() {
         </Stack>
         {/* Over everything: "BOOK COMPLETE!", the sleep timer's CRT switch-off, and the boot splash. */}
         <FxOverlay />
+        {/* First launch: the welcome tour; after an update: What's new. */}
+        <FirstRunPopups />
         <BootSplash />
       </ThemeProvider>
     </PlayerProvider>
