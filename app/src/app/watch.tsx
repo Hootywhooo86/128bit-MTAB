@@ -17,7 +17,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TrackSheet, type SubtitleChoice } from '@/components/track-sheet';
 import { EmptyState } from '@/components/ui';
-import { PixelFont, PixelFontBold, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Spacing, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { IS_TV } from '@/constants/tv';
 import { usePlayer } from '@/lib/player';
 import { usePrefs } from '@/lib/prefs';
@@ -858,7 +858,7 @@ export default function WatchScreen() {
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>Couldn’t play this stream.</Text>
           {error?.message ? <Text style={styles.errorDetail}>{error.message}</Text> : null}
-          <Pressable onPress={() => router.back()} style={styles.errorBack}>
+          <Pressable onPress={() => router.back()} style={styles.errorBack} hasTVPreferredFocus={IS_TV}>
             <Text style={styles.errorBackText}>‹ Back to pick another stream</Text>
           </Pressable>
         </View>
@@ -921,11 +921,11 @@ export default function WatchScreen() {
       ) : null}
 
       {inSegment && !prefs.autoSkipIntro ? (
-        <Pressable style={styles.skipButton} onPress={() => skipTo(inSegment.end)}>
+        <Pressable style={styles.skipButton} onPress={() => skipTo(inSegment.end)} hasTVPreferredFocus={IS_TV}>
           <Text style={styles.skipText}>{inSegment.kind === 'recap' ? 'SKIP RECAP ▶▶' : 'SKIP INTRO ▶▶'}</Text>
         </Pressable>
       ) : manualSkip && !inSegment ? (
-        <Pressable style={[styles.skipButton, styles.skipManual]} onPress={() => skipTo(currentTime + MANUAL_SKIP_S)}>
+        <Pressable style={[styles.skipButton, styles.skipManual]} onPress={() => skipTo(currentTime + MANUAL_SKIP_S)} hasTVPreferredFocus={IS_TV}>
           <Text style={styles.skipText}>+{MANUAL_SKIP_S}s ▶▶</Text>
         </Pressable>
       ) : null}
@@ -933,7 +933,7 @@ export default function WatchScreen() {
       {upNext && (nearEnd || next.status !== 'idle') ? (
         <View style={styles.nextWrap}>
           {next.status === 'idle' ? (
-            <Pressable style={styles.nextButton} onPress={playNext}>
+            <Pressable style={styles.nextButton} onPress={playNext} hasTVPreferredFocus={IS_TV}>
               <Text style={styles.nextLabel} numberOfLines={1}>
                 Next: {upNext.label}
               </Text>
@@ -1019,8 +1019,8 @@ const useStyles = makeStyles((Colors) => ({
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
   },
-  title: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
-  subtitle: { color: '#ddd', fontSize: 12 },
+  title: { color: '#fff', fontSize: tvFont(16), fontFamily: PixelFont },
+  subtitle: { color: '#ddd', fontSize: tvFont(12) },
   ccButton: {
     flexDirection: 'row',
     alignItems: 'center',

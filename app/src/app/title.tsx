@@ -15,7 +15,9 @@ import { CalendarButton } from '@/components/calendar';
 import { PixelBlock, PixelPlay } from '@/components/pixel-art';
 import { MoreLikeThis, RatingsRow, TmdbDetails, useEnrichment } from '@/components/title-extras';
 import { Body, EmptyState, Title, PixelLoading } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, TvRowPad, TwoPaneWidth, makeStyles, tvFont, useColors } from '@/constants/theme';
+import { IS_TV } from '@/constants/tv';
+import Ionicons from '@/components/pixel-icons';
 import { fetchMeta } from '@/lib/addons';
 import { kitsuMeta } from '@/lib/kitsu';
 import { getActiveAddons } from '@/lib/storage';
@@ -59,10 +61,12 @@ export default function TitleScreen() {
     addon?: string;
   }>();
   // The backdrop runs from the very top (behind the status bar and a see-through header),
-  // 16:9 of the screen width (at least 260, and no more than ~60% of a TV screen).
+  // 16:9 of the screen width (at least 260, and no more than ~60% of the screen; 45% on a TV,
+  // so the details and PLAY show without scrolling).
   const insets = useSafeAreaInsets();
   const { width, height } = useWindowDimensions();
-  const heroHeight = Math.round(Math.min(Math.max(260, (width * 9) / 16), Math.max(260, height * 0.6)));
+  const heroShare = IS_TV ? 0.45 : 0.6;
+  const heroHeight = Math.round(Math.min(Math.max(260, (width * 9) / 16), Math.max(IS_TV ? 200 : 260, height * heroShare)));
   const [meta, setMeta] = useState<MetaDetail | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [season, setSeason] = useState<number | null>(null);
@@ -174,8 +178,8 @@ export default function TitleScreen() {
   }
 
   const isSeries = (type === 'series' || type === 'anime') && (meta.videos?.length ?? 0) > 0;
-  // (Not written as isSeries && …: TypeScript would then narrow `type` inside the panes.)
-  const twoPane = [isSeries, width >= 700].every(Boolean);
+  // Unfolded foldable, tablet, TV, phone on its side: two panes.
+  const twoPane = width >= TwoPaneWidth;
   const trackerRef = {
     type: type === 'movie' ? 'movie' : type === 'anime' || id.startsWith('kitsu:') ? 'anime' : 'show',
     title: meta.name,
@@ -244,250 +248,184 @@ export default function TitleScreen() {
     .filter(Boolean)
     .join('  ·  ');
 
-  return (
-    <ScrollView
-      style={styles.screen}
-      contentInsetAdjustmentBehavior="never"
-      contentContainerStyle={{ paddingBottom: Spacing.five }}>
-      <Stack.Screen options={heroHeader} />
-      <View style={[styles.hero, { height: heroHeight + insets.top }]}>
-        {meta.background || extra?.backdrop || meta.poster ? (
-          <Image
-            source={{ uri: meta.background ?? extra?.backdrop ?? meta.poster }}
-            style={StyleSheet.absoluteFill}
-            contentFit="cover"
-          />
-        ) : null}
-        {/* Dark only at the top (so the back button shows) and the bottom (into the page). */}
-        <LinearGradient
-          colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', Colors.background]}
-          locations={[0, 0.3, 0.7, 1]}
+  // The backdrop: dark only at the top (so the back button shows) and the bottom (into the page).
+  const hero = (h: number) => (
+    <View style={[styles.hero, { height: h + insets.top }]}>
+      {meta.background || extra?.backdrop || meta.poster ? (
+        <Image
+          source={{ uri: meta.background ?? extra?.backdrop ?? meta.poster }}
           style={StyleSheet.absoluteFill}
-          pointerEvents="none"
+          contentFit="cover"
         />
-      </View>
+      ) : null}
+      <LinearGradient
+        colors={['rgba(0,0,0,0.55)', 'rgba(0,0,0,0)', 'rgba(0,0,0,0)', Colors.background]}
+        locations={[0, 0.3, 0.7, 1]}
+        style={StyleSheet.absoluteFill}
+        pointerEvents="none"
+      />
+    </View>
+  );
 
+  // Poster, name, PLAY and the buttons under it.
+  const detailsTop = (
+    <>
+      <View style={styles.header}>
+        {meta.poster ? <Image source={{ uri: meta.poster }} style={styles.poster} contentFit="cover" /> : null}
+        <View style={{ flex: 1, gap: 4, justifyContent: 'flex-end' }}>
+          <Title style={{ fontSize: 24 }}>{meta.name}</Title>
+          {facts ? <Body muted>{facts}</Body> : null}
+          {meta.genres?.length ? (
+            <Body muted style={{ fontSize: tvFont(12) }}>
+              {meta.genres.slice(0, 4).join(' · ')}
+            </Body>
+          ) : null}
+        </View>
+      </View>
+      <View style={styles.playRow}>
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel={playLabel}
+          hasTVPreferredFocus
+          onPress={play}
+          style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.7 }]}>
+          <PixelBlock color={waiting ? Colors.surfaceRaised : Colors.accent} style={{ height: PLAY_HEIGHT, paddingHorizontal: Spacing.three }}>
+            {waiting ? null : <PixelPlay size={18} color={Colors.accentText} />}
+            <Text style={[styles.playText, waiting && { color: Colors.textSecondary }]} numberOfLines={1}>
+              {playLabel}
+            </Text>
+          </PixelBlock>
+        </Pressable>
+        <TrackerPlus size={PLAY_HEIGHT} item={trackerRef} />
+      </View>
+      {type !== 'movie' ? <CalendarButton item={trackerRef} /> : null}
+      {/* Play from a downloaded copy (movies). */}
+      {isSeries ? null : <DownloadedPlay itemKey={id} />}
+      <RatingsRow id={id} type={type} />
+    </>
+  );
+
+  // The story, cast and crew, Trakt.
+  const detailsMore = (
+    <>
+      {meta.description || extra?.overview ? (
+        <Body muted numberOfLines={twoPane ? 12 : 6}>
+          {meta.description || extra?.overview}
+        </Body>
+      ) : null}
+      {extra ? <TmdbDetails data={extra} /> : null}
+      {imdb ? (
+        <TraktActions type={type} imdb={imdb} />
+      ) : imdb === null ? (
+        <LinkToTrakt id={id} name={meta.name} kind={type === 'movie' ? 'movie' : 'show'} onLinked={setImdb} />
+      ) : null}
+    </>
+  );
+
+  // Seasons and their episodes.
+  const canTick = trakt && !!imdb;
+  const episodeList = (
+    <>
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap: Spacing.two }, TvRowPad]}>
+        {seasons.map((s) => (
+          <Pressable key={s} onPress={() => setSeason(s)} style={[styles.chip, s === currentSeason && styles.chipActive]}>
+            <Text style={[styles.chipText, s === currentSeason && { color: Colors.accentText }]}>
+              {s === 0 ? 'Specials' : `Season ${s}`}
+            </Text>
+          </Pressable>
+        ))}
+      </ScrollView>
+      {canTick ? (
+        <Text style={styles.epSub}>
+          {IS_TV ? 'Press ✓ beside an episode to mark it watched on Trakt.' : 'Hold an episode to mark it watched on Trakt.'}
+        </Text>
+      ) : null}
+      {epError ? <Text style={[styles.epSub, { color: Colors.danger }]}>{epError}</Text> : null}
+      {episodes.map((e) => (
+        <View key={e.id} style={styles.episodeRow}>
+          <Pressable style={[styles.episode, { flex: 1 }]} onLongPress={() => toggleEpisode(e)} onPress={() => playEpisode(e)}>
+            <View style={styles.thumb}>
+              {e.thumbnail ? <Image source={{ uri: e.thumbnail }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
+              {/* Part-way through: how far, along the bottom of the picture. */}
+              {!isWatched(e) && (partial.get(e.id) ?? 0) > 0.01 ? (
+                <View style={styles.thumbBar}>
+                  <View style={[styles.thumbBarFill, { width: `${Math.round((partial.get(e.id) ?? 0) * 100)}%` }]} />
+                </View>
+              ) : null}
+            </View>
+            <View style={{ flex: 1, gap: 2 }}>
+              <Text style={styles.epTitle} numberOfLines={2}>
+                {episodeNumber(e)}. {e.title ?? e.name ?? 'Episode'}
+              </Text>
+              {e.released ? <Text style={styles.epSub}>{new Date(e.released).toLocaleDateString()}</Text> : null}
+              {e.overview || e.description ? (
+                <Text style={styles.epSub} numberOfLines={2}>
+                  {e.overview ?? e.description}
+                </Text>
+              ) : null}
+            </View>
+            {isWatched(e) && !(IS_TV && canTick) ? <PixelCheck /> : null}
+          </Pressable>
+          {/* TV remotes can't hold: a ✓ button of its own marks it watched (or not). */}
+          {IS_TV && canTick ? (
+            <Pressable
+              onPress={() => toggleEpisode(e)}
+              accessibilityLabel={isWatched(e) ? 'Mark not watched' : 'Mark watched'}
+              style={[styles.tickBtn, isWatched(e) && { borderColor: Colors.accent }]}>
+              <Ionicons
+                name={isWatched(e) ? 'checkmark-circle' : 'checkmark-circle-outline'}
+                size={30}
+                color={isWatched(e) ? Colors.accent : Colors.textSecondary}
+              />
+            </Pressable>
+          ) : null}
+        </View>
+      ))}
+    </>
+  );
+
+  if (twoPane && isSeries) {
+    // Unfolded foldable / tablet / TV: the details stay put on the left (with their own
+    // scroll if they're long) while only the episode list scrolls on the right.
+    const paneWidth = width / 2.2;
+    const paneHero = Math.round(Math.min((paneWidth * 9) / 16, height * heroShare));
+    return (
+      <View style={[styles.screen, styles.split]}>
+        <Stack.Screen options={heroHeader} />
+        <ScrollView style={{ flex: 1 }} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: Spacing.five }}>
+          {hero(paneHero)}
+          <View style={styles.body}>
+            {detailsTop}
+            {detailsMore}
+          </View>
+          {extra?.similar.length ? <MoreLikeThis items={extra.similar} /> : null}
+        </ScrollView>
+        <ScrollView
+          style={{ flex: 1.2 }}
+          contentInsetAdjustmentBehavior="never"
+          contentContainerStyle={[styles.episodePane, { paddingTop: insets.top + Spacing.five + Spacing.three }]}>
+          {episodeList}
+        </ScrollView>
+      </View>
+    );
+  }
+
+  return (
+    <ScrollView style={styles.screen} contentInsetAdjustmentBehavior="never" contentContainerStyle={{ paddingBottom: Spacing.five }}>
+      <Stack.Screen options={heroHeader} />
+      {hero(heroHeight)}
       <View style={styles.body}>
         {twoPane ? (
-          // Unfolded foldable / tablet / phone on its side: details beside the episode list.
+          // A movie on a wide screen: poster and PLAY on the left, the story beside them.
           <View style={styles.panes}>
-            <View style={styles.pane}>
-        <View style={styles.header}>
-          {meta.poster ? (
-            <Image source={{ uri: meta.poster }} style={styles.poster} contentFit="cover" />
-          ) : null}
-          <View style={{ flex: 1, gap: 4, justifyContent: 'flex-end' }}>
-            <Title style={{ fontSize: 24 }}>{meta.name}</Title>
-            {facts ? <Body muted>{facts}</Body> : null}
-            {meta.genres?.length ? (
-              <Body muted style={{ fontSize: 12 }}>
-                {meta.genres.slice(0, 4).join(' · ')}
-              </Body>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.playRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={playLabel}
-            hasTVPreferredFocus
-            onPress={play}
-            style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.7 }]}>
-            <PixelBlock color={waiting ? Colors.surfaceRaised : Colors.accent} style={{ height: PLAY_HEIGHT, paddingHorizontal: Spacing.three }}>
-              {waiting ? null : <PixelPlay size={18} color={Colors.accentText} />}
-              <Text style={[styles.playText, waiting && { color: Colors.textSecondary }]} numberOfLines={1}>
-                {playLabel}
-              </Text>
-            </PixelBlock>
-          </Pressable>
-          <TrackerPlus size={PLAY_HEIGHT} item={trackerRef} />
-        </View>
-        {type !== 'movie' ? <CalendarButton item={trackerRef} /> : null}
-        {/* Play from a downloaded copy (movies). */}
-        {isSeries ? null : <DownloadedPlay itemKey={id} />}
-        <RatingsRow id={id} type={type} />
-        {meta.description || extra?.overview ? (
-          <Body muted numberOfLines={6}>
-            {meta.description || extra?.overview}
-          </Body>
-        ) : null}
-        {extra ? <TmdbDetails data={extra} /> : null}
-        {imdb ? (
-          <TraktActions type={type} imdb={imdb} />
-        ) : imdb === null ? (
-          <LinkToTrakt id={id} name={meta.name} kind={type === 'movie' ? 'movie' : 'show'} onLinked={setImdb} />
-        ) : null}
-
-            </View>
-            <View style={[styles.pane, { flex: 1.2 }]}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: Spacing.two }}>
-              {seasons.map((s) => (
-                <Pressable
-                  key={s}
-                  onPress={() => setSeason(s)}
-                  style={[styles.chip, s === currentSeason && styles.chipActive]}>
-                  <Text
-                    style={[styles.chipText, s === currentSeason && { color: Colors.accentText }]}>
-                    {s === 0 ? 'Specials' : `Season ${s}`}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            {trakt && imdb ? (
-              <Text style={styles.epSub}>Hold an episode to mark it watched on Trakt.</Text>
-            ) : null}
-            {epError ? <Text style={[styles.epSub, { color: Colors.danger }]}>{epError}</Text> : null}
-            {episodes.map((e) => (
-              <Pressable
-                key={e.id}
-                style={styles.episode}
-                onLongPress={() => toggleEpisode(e)}
-                onPress={() => playEpisode(e)}>
-                <View style={styles.thumb}>
-                  {e.thumbnail ? (
-                    <Image
-                      source={{ uri: e.thumbnail }}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                    />
-                  ) : null}
-                  {/* Part-way through: how far, along the bottom of the picture. */}
-                  {!isWatched(e) && (partial.get(e.id) ?? 0) > 0.01 ? (
-                    <View style={styles.thumbBar}>
-                      <View style={[styles.thumbBarFill, { width: `${Math.round((partial.get(e.id) ?? 0) * 100)}%` }]} />
-                    </View>
-                  ) : null}
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.epTitle} numberOfLines={2}>
-                    {episodeNumber(e)}. {e.title ?? e.name ?? 'Episode'}
-                  </Text>
-                  {e.released ? (
-                    <Text style={styles.epSub}>{new Date(e.released).toLocaleDateString()}</Text>
-                  ) : null}
-                  {e.overview || e.description ? (
-                    <Text style={styles.epSub} numberOfLines={2}>
-                      {e.overview ?? e.description}
-                    </Text>
-                  ) : null}
-                </View>
-                {isWatched(e) ? <PixelCheck /> : null}
-              </Pressable>
-            ))}
-            </View>
+            <View style={styles.pane}>{detailsTop}</View>
+            <View style={[styles.pane, { flex: 1.2, paddingTop: 56 }]}>{detailsMore}</View>
           </View>
         ) : (
           <>
-        <View style={styles.header}>
-          {meta.poster ? (
-            <Image source={{ uri: meta.poster }} style={styles.poster} contentFit="cover" />
-          ) : null}
-          <View style={{ flex: 1, gap: 4, justifyContent: 'flex-end' }}>
-            <Title style={{ fontSize: 24 }}>{meta.name}</Title>
-            {facts ? <Body muted>{facts}</Body> : null}
-            {meta.genres?.length ? (
-              <Body muted style={{ fontSize: 12 }}>
-                {meta.genres.slice(0, 4).join(' · ')}
-              </Body>
-            ) : null}
-          </View>
-        </View>
-        <View style={styles.playRow}>
-          <Pressable
-            accessibilityRole="button"
-            accessibilityLabel={playLabel}
-            hasTVPreferredFocus
-            onPress={play}
-            style={({ pressed }) => [{ flex: 1 }, pressed && { opacity: 0.7 }]}>
-            <PixelBlock color={waiting ? Colors.surfaceRaised : Colors.accent} style={{ height: PLAY_HEIGHT, paddingHorizontal: Spacing.three }}>
-              {waiting ? null : <PixelPlay size={18} color={Colors.accentText} />}
-              <Text style={[styles.playText, waiting && { color: Colors.textSecondary }]} numberOfLines={1}>
-                {playLabel}
-              </Text>
-            </PixelBlock>
-          </Pressable>
-          <TrackerPlus size={PLAY_HEIGHT} item={trackerRef} />
-        </View>
-        {type !== 'movie' ? <CalendarButton item={trackerRef} /> : null}
-        {/* Play from a downloaded copy (movies). */}
-        {isSeries ? null : <DownloadedPlay itemKey={id} />}
-        <RatingsRow id={id} type={type} />
-        {meta.description || extra?.overview ? (
-          <Body muted numberOfLines={6}>
-            {meta.description || extra?.overview}
-          </Body>
-        ) : null}
-        {extra ? <TmdbDetails data={extra} /> : null}
-        {imdb ? (
-          <TraktActions type={type} imdb={imdb} />
-        ) : imdb === null ? (
-          <LinkToTrakt id={id} name={meta.name} kind={type === 'movie' ? 'movie' : 'show'} onLinked={setImdb} />
-        ) : null}
-
-        {isSeries ? (
-          <>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={{ gap: Spacing.two }}>
-              {seasons.map((s) => (
-                <Pressable
-                  key={s}
-                  onPress={() => setSeason(s)}
-                  style={[styles.chip, s === currentSeason && styles.chipActive]}>
-                  <Text
-                    style={[styles.chipText, s === currentSeason && { color: Colors.accentText }]}>
-                    {s === 0 ? 'Specials' : `Season ${s}`}
-                  </Text>
-                </Pressable>
-              ))}
-            </ScrollView>
-            {trakt && imdb ? (
-              <Text style={styles.epSub}>Hold an episode to mark it watched on Trakt.</Text>
-            ) : null}
-            {epError ? <Text style={[styles.epSub, { color: Colors.danger }]}>{epError}</Text> : null}
-            {episodes.map((e) => (
-              <Pressable
-                key={e.id}
-                style={styles.episode}
-                onLongPress={() => toggleEpisode(e)}
-                onPress={() => playEpisode(e)}>
-                <View style={styles.thumb}>
-                  {e.thumbnail ? (
-                    <Image
-                      source={{ uri: e.thumbnail }}
-                      style={StyleSheet.absoluteFill}
-                      contentFit="cover"
-                    />
-                  ) : null}
-                  {/* Part-way through: how far, along the bottom of the picture. */}
-                  {!isWatched(e) && (partial.get(e.id) ?? 0) > 0.01 ? (
-                    <View style={styles.thumbBar}>
-                      <View style={[styles.thumbBarFill, { width: `${Math.round((partial.get(e.id) ?? 0) * 100)}%` }]} />
-                    </View>
-                  ) : null}
-                </View>
-                <View style={{ flex: 1, gap: 2 }}>
-                  <Text style={styles.epTitle} numberOfLines={2}>
-                    {episodeNumber(e)}. {e.title ?? e.name ?? 'Episode'}
-                  </Text>
-                  {e.released ? (
-                    <Text style={styles.epSub}>{new Date(e.released).toLocaleDateString()}</Text>
-                  ) : null}
-                  {e.overview || e.description ? (
-                    <Text style={styles.epSub} numberOfLines={2}>
-                      {e.overview ?? e.description}
-                    </Text>
-                  ) : null}
-                </View>
-                {isWatched(e) ? <PixelCheck /> : null}
-              </Pressable>
-            ))}
-          </>
-        ) : null}
+            {detailsTop}
+            {detailsMore}
+            {isSeries ? episodeList : null}
           </>
         )}
       </View>
@@ -516,6 +454,18 @@ const useStyles = makeStyles((Colors) => ({
   // The poster sits on the backdrop's bottom edge; the title and year beside it, below the image.
   body: { padding: Spacing.three, gap: Spacing.three, marginTop: -56 },
   panes: { flexDirection: 'row', gap: Spacing.four, alignItems: 'flex-start' },
+  split: { flexDirection: 'row' },
+  episodePane: { padding: Spacing.three, paddingBottom: Spacing.five, gap: Spacing.three },
+  episodeRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'center' },
+  tickBtn: {
+    width: 64,
+    height: 64,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surface,
+  },
   pane: { flex: 1, gap: Spacing.three },
   header: { flexDirection: 'row', gap: Spacing.three, alignItems: 'flex-end' },
   poster: {
@@ -533,7 +483,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.surfaceRaised,
   },
   chipActive: { backgroundColor: Colors.accent },
-  chipText: { color: Colors.text, fontFamily: PixelFont },
+  chipText: { color: Colors.text, fontFamily: PixelFont, fontSize: tvFont(14) },
   episode: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center' },
   thumb: {
     width: 128,
@@ -544,6 +494,6 @@ const useStyles = makeStyles((Colors) => ({
   },
   thumbBar: { position: 'absolute', left: 0, right: 0, bottom: 0, height: 4, backgroundColor: 'rgba(0,0,0,0.5)' },
   thumbBarFill: { height: 4, backgroundColor: Colors.accent },
-  epTitle: { color: Colors.text, fontWeight: '600' },
-  epSub: { color: Colors.textSecondary, fontSize: 12 },
+  epTitle: { color: Colors.text, fontWeight: '600', fontSize: tvFont(14) },
+  epSub: { color: Colors.textSecondary, fontSize: tvFont(12) },
 }));

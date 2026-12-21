@@ -14,7 +14,7 @@ import { BookRow } from '@/components/book-row';
 import { HeaderButtons } from '@/components/header-buttons';
 import { WantedList } from '@/components/wanted-list';
 import { Button, Cover, EmptyState, formatBytes } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { MaxContentWidth, PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   bookDownloads,
   cancelBookDownload,
@@ -232,6 +232,10 @@ export default function AudiobooksScreen() {
           paddingHorizontal: Spacing.three,
           paddingBottom: Spacing.five,
           flexGrow: 1,
+          // Unfolded: book rows don't stretch across the whole screen.
+          width: '100%',
+          maxWidth: MaxContentWidth,
+          alignSelf: 'center',
         }}
         ListHeaderComponent={
           showComing ? (

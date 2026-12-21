@@ -1,7 +1,8 @@
 import Ionicons from '@/components/pixel-icons';
-import { BottomTabBar, Tabs, type BottomTabBarButtonProps } from 'expo-router/js-tabs';
+import { router } from 'expo-router';
+import { BottomTabBar, Tabs, type BottomTabBarButtonProps, type BottomTabBarProps } from 'expo-router/js-tabs';
 import { useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { Image, View, type ColorValue } from 'react-native';
+import { Image, Text, View, type ColorValue } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
 import { Wiggle } from '@/components/fx';
@@ -77,6 +78,49 @@ function useComicsComing() {
   return n;
 }
 
+/** Tabs whose page has a search box (Search in the TV tab bar opens it). */
+const SEARCHABLE = new Set(['shows', 'movies', 'anime', 'live']);
+/** Each press of Search is a new param value, so the box re-opens (and focuses) every time. */
+let searchPresses = 0;
+
+/**
+ * TV: no page headers (they ate a fifth of the screen); Search and Settings sit at the right
+ * end of the tab bar instead, one press right of the last tab.
+ */
+function TvTabBar(props: BottomTabBarProps) {
+  const Colors = useColors();
+  const current = props.state.routes[props.state.index]?.name;
+  const search = () =>
+    props.navigation.navigate(SEARCHABLE.has(current) ? current : 'shows', { search: String(++searchPresses) });
+  const button = (name: IconName, label: string, onPress: () => void) => (
+    <Pressable
+      key={label}
+      onPress={onPress}
+      accessibilityLabel={label}
+      style={{ flexDirection: 'row', alignItems: 'center', gap: 10, paddingHorizontal: 16, paddingVertical: 12, marginVertical: 8 }}>
+      <Ionicons name={name} size={26} color={Colors.textSecondary} />
+      <Text style={{ fontFamily: PixelFont, fontSize: 22, color: Colors.textSecondary }}>{label}</Text>
+    </Pressable>
+  );
+  return (
+    <View
+      style={{
+        flexDirection: 'row',
+        alignItems: 'center',
+        backgroundColor: Colors.surface,
+        borderBottomColor: Colors.border,
+        borderBottomWidth: Pixel.border,
+        paddingRight: 48,
+      }}>
+      <View style={{ flex: 1 }}>
+        <BottomTabBar {...props} />
+      </View>
+      {button('search-outline', 'Search', search)}
+      {button('settings-outline', 'Settings', () => router.push('/settings'))}
+    </View>
+  );
+}
+
 export default function TabLayout() {
   const Colors = useColors();
   const comicsComing = useComicsComing();
@@ -86,7 +130,12 @@ export default function TabLayout() {
       initialRouteName={IS_TV ? 'shows' : 'home'}
       tabBar={(props) =>
         // No audiobooks on the TV or Windows app: no audiobook mini player.
-        !HAS_BOOKS ? (
+        IS_TV ? (
+          <>
+            <UpdateBanner />
+            <TvTabBar {...props} />
+          </>
+        ) : !HAS_BOOKS ? (
           <>
             <UpdateBanner />
             <BottomTabBar {...props} />
@@ -102,6 +151,8 @@ export default function TabLayout() {
       screenOptions={{
         // Tabs you've left stop re-rendering until you come back to them.
         freezeOnBlur: true,
+        // TV: no page header; Search and Settings are in the tab bar (TvTabBar).
+        headerShown: !IS_TV,
         // A 2px pixel rule under the header.
         headerStyle: { backgroundColor: Colors.background, borderBottomWidth: Pixel.border, borderBottomColor: Colors.border },
         headerTintColor: Colors.text,
@@ -113,8 +164,8 @@ export default function TabLayout() {
         tabBarStyle: IS_TV
           ? {
               backgroundColor: Colors.surface,
-              borderBottomColor: Colors.border,
-              borderBottomWidth: Pixel.border,
+              // TvTabBar draws the pixel rule under the whole row.
+              borderBottomWidth: 0,
               borderTopWidth: 0,
               height: 76,
               paddingHorizontal: 48,

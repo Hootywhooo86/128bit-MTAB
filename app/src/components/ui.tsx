@@ -122,11 +122,14 @@ export function PixelToggle({
   onValueChange,
   disabled,
   accessibilityLabel,
+  focusable,
 }: {
   value: boolean;
   onValueChange: (v: boolean) => void;
   disabled?: boolean;
   accessibilityLabel?: string;
+  /** False when it sits inside a row that is itself pressable (the row toggles it on TV). */
+  focusable?: boolean;
 }) {
   const Colors = useColors();
   const styles = useStyles();
@@ -136,6 +139,7 @@ export function PixelToggle({
       accessibilityState={{ checked: value, disabled }}
       accessibilityLabel={accessibilityLabel}
       disabled={disabled}
+      focusable={focusable}
       hitSlop={8}
       onPress={() => onValueChange(!value)}
       style={[styles.toggle, value && { backgroundColor: Colors.accent, borderColor: Colors.text }, disabled && { opacity: 0.5 }]}>

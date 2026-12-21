@@ -21,6 +21,7 @@ import { useAddons } from '@/lib/hooks';
 import { isEnabled } from '@/lib/storage';
 import type { AddonPlace, InstalledAddon } from '@/lib/types';
 import { Pressable } from '@/components/focusable';
+import { IS_TV } from '@/constants/tv';
 import { PixelSpinner } from '@/components/fx';
 
 const SUGGESTED = DEFAULT_ADDONS;
@@ -111,7 +112,7 @@ export default function AddonsScreen() {
           loading={busy === `install:${url}` && !!url}
         />
         {error ? <Text style={styles.error}>{error}</Text> : null}
-        {suggestions.map((s) => (
+        {suggestions.map((s, i) => (
           <View key={s.id} style={styles.suggestion}>
             <View style={{ flex: 1 }}>
               <Text style={styles.suggestionTitle}>Suggested: {s.name}</Text>
@@ -119,6 +120,8 @@ export default function AddonsScreen() {
             </View>
             <Button
               label="Add"
+              // TV: the remote starts on the first suggestion, not the URL keyboard.
+              hasTVPreferredFocus={IS_TV && i === 0}
               variant="secondary"
               loading={busy === `install:${s.url}`}
               onPress={() => install(s.url)}
@@ -186,14 +189,15 @@ function PlacePicker({
   const styles = useStyles();
   return (
     <Modal visible={!!addon} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
-        <Pressable style={styles.sheet} onPress={() => {}}>
+      <Pressable style={styles.backdrop} focusable={!IS_TV} onPress={onClose}>
+        <Pressable style={styles.sheet} focusable={!IS_TV} onPress={() => {}}>
           <Text style={styles.name}>Where should {addon?.manifest.name} go?</Text>
           <Text style={styles.description}>128bit couldn’t tell from the addon. You can change this later on its card.</Text>
           <View style={styles.places}>
-            {PLACES.map((p) => (
+            {PLACES.map((p, i) => (
               <Pressable
                 key={p.place}
+                hasTVPreferredFocus={IS_TV && i === 0}
                 style={[styles.place, addon?.place === p.place && { borderColor: Colors.accent }]}
                 onPress={() => onPick(p.place)}>
                 <Ionicons name={p.icon} size={26} color={Colors.accent} />

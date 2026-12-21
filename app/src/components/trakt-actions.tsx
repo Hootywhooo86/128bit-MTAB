@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, TvRowPad, makeStyles, useColors } from '@/constants/theme';
 import { isConnected, traktConfigured } from '@/lib/trakt';
 import {
   checkIn,
@@ -23,6 +23,7 @@ import {
   type TraktList,
 } from '@/lib/trakt-library';
 import { Pressable } from '@/components/focusable';
+import { IS_TV } from '@/constants/tv';
 import { PixelSpinner } from '@/components/fx';
 
 type State = Awaited<ReturnType<typeof titleState>>;
@@ -65,15 +66,16 @@ export function LinkToTrakt({
         }}
       />
       <Modal visible={open} transparent animationType="fade" onRequestClose={() => setOpen(false)}>
-        <Pressable style={styles.backdrop} onPress={() => setOpen(false)}>
-          <Pressable style={styles.modal} onPress={() => {}}>
+        <Pressable style={styles.backdrop} focusable={!IS_TV} onPress={() => setOpen(false)}>
+          <Pressable style={styles.modal} focusable={!IS_TV} onPress={() => {}}>
             <Text style={styles.heading}>Which one is it on Trakt?</Text>
             <Input value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={() => search(query)} />
             {!hits ? <PixelSpinner size="small" /> : null}
             <ScrollView style={{ maxHeight: 360 }}>
-              {hits?.map((h) => (
+              {hits?.map((h, i) => (
                 <Pressable
                   key={h.imdb}
+                  hasTVPreferredFocus={IS_TV && i === 0}
                   style={styles.listRow}
                   onPress={async () => {
                     await setTraktLink(id, h.imdb!);
@@ -202,7 +204,7 @@ export function TraktActions({ type, imdb }: { type: string; imdb: string }) {
       {!state ? (
         <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
       ) : (
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.two }}>
+        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={[{ gap: Spacing.two }, TvRowPad]}>
           {buttons.map((b) => (
             <Pressable key={b.id} onPress={b.press} style={[styles.button, b.on && styles.buttonOn]} disabled={!!busy}>
               {busy === b.id ? (
@@ -247,12 +249,12 @@ function RatingModal({
   const styles = useStyles();
   return (
     <Modal visible={visible} transparent animationType="fade" onRequestClose={onClose}>
-      <Pressable style={styles.backdrop} onPress={onClose}>
+      <Pressable style={styles.backdrop} focusable={!IS_TV} onPress={onClose}>
         <View style={styles.modal}>
           <Text style={styles.heading}>Your rating</Text>
           <View style={styles.grid}>
             {[1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((n) => (
-              <Pressable key={n} onPress={() => onPick(n)} style={[styles.num, n === current && styles.buttonOn]}>
+              <Pressable key={n} onPress={() => onPick(n)} hasTVPreferredFocus={IS_TV && n === (current || 1)} style={[styles.num, n === current && styles.buttonOn]}>
                 <Text style={[styles.numText, n === current && { color: Colors.accentText }]}>{n}</Text>
               </Pressable>
             ))}
@@ -301,9 +303,10 @@ function ListsModal({
           {!lists ? <PixelSpinner size="small" color={Colors.accent} /> : null}
           {lists?.length === 0 ? <Text style={styles.muted}>No lists yet. Make one below.</Text> : null}
           <ScrollView style={{ maxHeight: 320 }}>
-            {lists?.map((l) => (
+            {lists?.map((l, i) => (
               <Pressable
                 key={l.id}
+                hasTVPreferredFocus={IS_TV && i === 0}
                 style={styles.listRow}
                 onPress={async () => {
                   setBusy(l.id);

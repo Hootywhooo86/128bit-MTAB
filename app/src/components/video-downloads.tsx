@@ -1,3 +1,4 @@
+import { IS_TV } from '@/constants/tv';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
@@ -66,7 +67,7 @@ export function VideoDownloads({ kind }: { kind: 'movie' | 'episode' }) {
   return (
     <View style={{ gap: Spacing.two }}>
       {kind === 'episode' ? (
-        <Text style={styles.hint}>{formatBytes(total) || '0 B'} of episodes on this phone</Text>
+        <Text style={styles.hint}>{formatBytes(total) || '0 B'} of episodes on this {IS_TV ? 'TV' : 'phone'}</Text>
       ) : null}
       {groups.map((g) => (
         <View key={g.title} style={{ gap: Spacing.two }}>

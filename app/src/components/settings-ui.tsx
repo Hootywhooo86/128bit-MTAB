@@ -2,9 +2,10 @@ import Ionicons from '@/components/pixel-icons';
 import { Children, Fragment, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { MaxContentWidth, Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { Pressable } from '@/components/focusable';
 import { PixelToggle } from '@/components/ui';
+import { IS_TV } from '@/constants/tv';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -89,7 +90,8 @@ export function ToggleRow({
       title={title}
       subtitle={subtitle}
       onPress={() => onChange(!value)}
-      right={<ThemedSwitch value={value} onValueChange={onChange} />}
+      // The whole row toggles: on TV the switch itself isn't a second focus stop.
+      right={<ThemedSwitch value={value} onValueChange={onChange} focusable={!IS_TV} />}
     />
   );
 }
@@ -126,11 +128,13 @@ export function ChoiceRow<T extends string | number>({
 export function ThemedSwitch({
   value,
   onValueChange,
+  focusable,
 }: {
   value: boolean;
   onValueChange: (v: boolean) => void;
+  focusable?: boolean;
 }) {
-  return <PixelToggle value={value} onValueChange={onValueChange} />;
+  return <PixelToggle value={value} onValueChange={onValueChange} focusable={focusable} />;
 }
 
 export function Chip({ label }: { label: string }) {
@@ -145,6 +149,10 @@ export function Chip({ label }: { label: string }) {
 const useStyles = makeStyles((Colors) => ({
   page: { flex: 1, backgroundColor: Colors.background },
   pageContent: {
+    // Wide screens (unfolded, tablet, TV): a readable column in the middle.
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     padding: Spacing.three,
     paddingBottom: Spacing.five * 2,
     gap: Spacing.two,
@@ -192,7 +200,7 @@ const useStyles = makeStyles((Colors) => ({
     justifyContent: 'center',
   },
   rowTitle: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
-  rowSub: { color: Colors.textSecondary, fontSize: 14, lineHeight: 19 },
+  rowSub: { color: Colors.textSecondary, fontSize: tvFont(14), lineHeight: tvFont(19) },
   value: { color: Colors.text, fontSize: 15, fontFamily: PixelFont },
   chip: {
     paddingHorizontal: Spacing.three,

@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Body, Button, EmptyState, Input } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, TvRowPad, makeStyles, useColors } from '@/constants/theme';
 import { CHANNEL_TYPES, SPORT_TYPES, fetchMetas, isBrowsable } from '@/lib/addons';
 import { fetchPlaylist, getPlaylists } from '@/lib/m3u';
 import { getActiveAddons } from '@/lib/storage';
@@ -204,7 +204,7 @@ export default function LiveScreen() {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: Spacing.two }}>
+          contentContainerStyle={[{ gap: Spacing.two }, TvRowPad]}>
           {groups.map((g) => (
             <Pressable
               key={g}

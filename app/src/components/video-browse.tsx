@@ -1,6 +1,6 @@
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
@@ -16,7 +16,8 @@ import {
 import { CalendarRow } from '@/components/calendar';
 import { FadeIn, PosterSkeletons, usePressScale, PixelSpinner } from '@/components/fx';
 import { Body, Button, EmptyState, Heading, Input, Notches, ProgressBar } from '@/components/ui';
-import { Pixel, PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
+import { Pixel, PosterSize, Radius, Spacing, makeStyles, tvFont, useColors, TvRowPad } from '@/constants/theme';
+import { IS_TV } from '@/constants/tv';
 import { fetchMetas, isBrowsable, supportsSearch, catalogTab } from '@/lib/addons';
 import { useAddons } from '@/lib/hooks';
 import { searchAnilist } from '@/lib/anilist';
@@ -43,6 +44,9 @@ import { Pressable } from '@/components/focusable';
 
 type Props = { type: 'movie' | 'series' | 'anime'; noun: string };
 
+/** Continue watching tiles are 16:9; bigger on a TV across the room (like PosterSize). */
+const CONTINUE_WIDTH = IS_TV ? 270 : 200;
+
 /** Home screen for Shows and Movies: search, continue watching, then every addon catalog as a row. */
 export function VideoBrowse({ type, noun }: Props) {
   const Colors = useColors();
@@ -50,6 +54,12 @@ export function VideoBrowse({ type, noun }: Props) {
   const { addons, loaded } = useAddons();
   const [query, setQuery] = useState('');
   const [submitted, setSubmitted] = useState('');
+  // TV: the search box only shows after Search (in the tab bar) is pressed, so the remote
+  // starts on a poster instead of the keyboard.
+  const { search: searchAsked } = useLocalSearchParams<{ search?: string }>();
+  const showSearch = !IS_TV || !!searchAsked || !!query || !!submitted;
+  const [continueCount, setContinueCount] = useState(0);
+  const hasContinue = continueCount > 0;
   // Searching Shows is TV only (anime catalogs would bury it; the Anime tab has its own search).
   // Searching Anime also searches the show catalogs (Cinemeta, AIOMetadata… often know an
   // anime Kitsu doesn't).
@@ -65,6 +75,8 @@ export function VideoBrowse({ type, noun }: Props) {
   const clear = () => {
     setQuery('');
     setSubmitted('');
+    // TV: hide the search box again.
+    if (IS_TV) router.setParams({ search: '' });
   };
   // Android back while showing results: back to the rows, not out of the tab.
   useEffect(() => {
@@ -106,9 +118,12 @@ export function VideoBrowse({ type, noun }: Props) {
       keyboardShouldPersistTaps="handled"
       ListHeaderComponent={
         <View style={{ gap: Spacing.four, paddingBottom: Spacing.four }}>
+          {showSearch ? (
           <View style={styles.searchRow}>
             <View style={{ flex: 1 }}>
               <Input
+                key={searchAsked}
+                autoFocus={IS_TV && !!searchAsked}
                 placeholder={`Search ${noun}`}
                 value={query}
                 onChangeText={setQuery}
@@ -122,8 +137,9 @@ export function VideoBrowse({ type, noun }: Props) {
               </Pressable>
             ) : null}
           </View>
+          ) : null}
 
-          {!submitted ? <ContinueWatchingRow type={type} /> : null}
+          {!submitted ? <ContinueWatchingRow type={type} onCount={setContinueCount} /> : null}
           {!submitted && type !== 'movie' ? <CalendarRow type={type} /> : null}
           {!submitted ? <TrackerRows type={type} /> : null}
           {!submitted ? <TraktRows type={type} /> : null}
@@ -137,15 +153,22 @@ export function VideoBrowse({ type, noun }: Props) {
           ) : null}
         </View>
       }
-      renderItem={({ item: { addon, catalog } }) => (
-        <CatalogRow addon={addon} catalog={catalog} search={submitted || undefined} spaced />
+      renderItem={({ item: { addon, catalog }, index }) => (
+        <CatalogRow
+          addon={addon}
+          catalog={catalog}
+          search={submitted || undefined}
+          spaced
+          // TV: with nothing to continue, the remote starts on the first poster.
+          preferFocus={IS_TV && index === 0 && !hasContinue && !submitted}
+        />
       )}
     />
   );
 }
 
 /** Movies and episodes you started (plus Trakt's, when connected). All types when `type` is omitted. */
-export function ContinueWatchingRow({ type }: { type?: string }) {
+export function ContinueWatchingRow({ type, onCount }: { type?: string; onCount?: (n: number) => void }) {
   const { prefs } = usePrefs();
   const styles = useStyles();
   const [continuing, setContinuing] = useState<WatchProgress[]>([]);
@@ -196,7 +219,11 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
     }, [type, prefs.traktContinueWatching]),
   );
 
-  /** Hold an item: remove it here and from Trakt's paused list. */
+  useEffect(() => {
+    onCount?.(continuing.length);
+  }, [continuing.length, onCount]);
+
+  /** Hold an item (TV: its ✕ button): remove it here and from Trakt's paused list. */
   function remove(item: WatchProgress) {
     const go = async () => {
       setContinuing((c) => c.filter((p) => p.key !== item.key));
@@ -227,7 +254,7 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
     <View style={{ gap: Spacing.two }}>
       <Heading style={{ paddingHorizontal: Spacing.three }}>Continue watching</Heading>
       <Text style={[styles.tileSub, { paddingHorizontal: Spacing.three, marginTop: -4 }]}>
-        Hold one to remove it
+        {IS_TV ? 'Press ✕ under one to remove it' : 'Hold one to remove it'}
       </Text>
       <FlatList
         horizontal
@@ -239,10 +266,13 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
         keyExtractor={(p) => p.key}
         showsHorizontalScrollIndicator={false}
         contentContainerStyle={[{ paddingHorizontal: Spacing.three, gap: Spacing.three }, TvRowPad]}
-        renderItem={({ item }) => (
+        renderItem={({ item, index }) => (
+          <View style={{ width: CONTINUE_WIDTH, gap: 6 }}>
           <Pressable
-            style={{ width: 200, gap: 6 }}
+            style={{ gap: 6 }}
             onLongPress={() => remove(item)}
+            // TV: the remote starts on what you were last watching.
+            hasTVPreferredFocus={IS_TV && index === 0}
             onPress={() => open(item)}>
             <View style={styles.landscape}>
               {item.poster ? (
@@ -270,6 +300,14 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
               </Text>
             ) : null}
           </Pressable>
+          {/* TV remotes can't hold: a small ✕ under the tile removes it. */}
+          {IS_TV ? (
+            <Pressable onPress={() => remove(item)} accessibilityLabel="Remove from Continue watching" style={styles.removeBtn}>
+              <Ionicons name="close-circle" size={22} color={Colors.textSecondary} />
+              <Text style={styles.tileSub}>Remove</Text>
+            </Pressable>
+          ) : null}
+          </View>
         )}
       />
     </View>
@@ -281,12 +319,15 @@ export function CatalogRow({
   catalog,
   search,
   spaced,
+  preferFocus,
 }: {
   addon: InstalledAddon;
   catalog: CatalogDef;
   search?: string;
   /** In a list of rows: room below it (a row that hides itself takes none). */
   spaced?: boolean;
+  /** TV: the remote starts on this row's first poster. */
+  preferFocus?: boolean;
 }) {
   const Colors = useColors();
   const [metas, setMetas] = useState<MetaPreview[] | null>(null);
@@ -311,7 +352,7 @@ export function CatalogRow({
     <View style={{ gap: Spacing.two, paddingBottom: spaced ? Spacing.four : 0 }}>
       <View style={{ paddingHorizontal: Spacing.three }}>
         <Heading>{search ? `“${search}” · ${catalog.name}` : catalog.name}</Heading>
-        <Body muted style={{ fontSize: 12 }}>
+        <Body muted style={{ fontSize: tvFont(12) }}>
           {addon.manifest.name}
         </Body>
       </View>
@@ -334,8 +375,9 @@ export function CatalogRow({
           keyExtractor={(m) => m.id}
           showsHorizontalScrollIndicator={false}
           contentContainerStyle={[{ paddingHorizontal: Spacing.three, gap: Spacing.three }, TvRowPad]}
-          renderItem={({ item }) => (
+          renderItem={({ item, index }) => (
             <PosterTile
+              preferFocus={!!preferFocus && index === 0}
               meta={item}
               addonId={addon.manifest.id}
               anime={catalogTab(addon, catalog) === 'anime'}
@@ -448,7 +490,7 @@ function AnimeSearchRow({
     <View style={{ gap: Spacing.two }}>
       <View style={{ paddingHorizontal: Spacing.three }}>
         <Heading>{`“${query}” · Anime`}</Heading>
-        <Body muted style={{ fontSize: 12 }}>
+        <Body muted style={{ fontSize: tvFont(12) }}>
           {pending ? 'Searching your addons, Kitsu and AniList…' : 'Your addons, Kitsu and AniList'}
         </Body>
       </View>
@@ -481,7 +523,9 @@ export function PosterTile({
   meta,
   addonId,
   anime,
+  preferFocus,
 }: {
+  preferFocus?: boolean;
   meta: MetaPreview;
   addonId?: string;
   /** From an anime catalog: plays English audio + subtitles first. */
@@ -493,6 +537,7 @@ export function PosterTile({
     <FadeIn>
     <Pressable
       style={{ width: PosterSize.width, gap: 4 }}
+      hasTVPreferredFocus={preferFocus}
       onPressIn={press.onPressIn}
       onPressOut={press.onPressOut}
       onPress={() => {
@@ -552,12 +597,13 @@ const useStyles = makeStyles((Colors) => ({
     fontSize: 12,
   },
   landscape: {
-    width: 200,
-    height: 112,
+    width: CONTINUE_WIDTH,
+    height: Math.round((CONTINUE_WIDTH * 9) / 16),
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceRaised,
     overflow: 'hidden',
   },
-  tileTitle: { color: Colors.text, fontSize: 13, fontWeight: '600' },
-  tileSub: { color: Colors.textSecondary, fontSize: 12 },
+  tileTitle: { color: Colors.text, fontSize: tvFont(13), fontWeight: '600' },
+  tileSub: { color: Colors.textSecondary, fontSize: tvFont(12) },
+  removeBtn: { flexDirection: 'row', alignItems: 'center', gap: 6, alignSelf: 'flex-start', paddingVertical: 4, paddingHorizontal: 6 },
 }));

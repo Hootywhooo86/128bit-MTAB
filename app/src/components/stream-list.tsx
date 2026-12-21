@@ -1,3 +1,4 @@
+import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -11,7 +12,7 @@ import {
 
 import { PixelSpinner } from '@/components/fx';
 import { Body, Card, Heading, ProgressBar, formatBytes } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, TvRowPad, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { IS_TV } from '@/constants/tv';
 import { LIVE_TYPES, fetchStreamsEach, streamAddons, type AddonStreams } from '@/lib/addons';
 import { usePrefs } from '@/lib/prefs';
@@ -265,6 +266,11 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
     ...new Set(groups.flatMap((g) => g.streams.map(siteOf).filter(Boolean) as string[])),
   ].sort();
   const providers = [...addonNames, ...sites.filter((x) => !addonNames.includes(x))];
+  // TV: the remote starts on the top stream (not the filter chips).
+  const firstGroup = groups.find((g) => ordered(g.streams, g.addon.manifest.name, g.addon.manifest.id).length);
+  const firstKey = firstGroup
+    ? `${firstGroup.addon.manifest.id}:${ordered(firstGroup.streams, firstGroup.addon.manifest.name, firstGroup.addon.manifest.id)[0].i}`
+    : null;
 
   return (
     <View style={{ gap: Spacing.three }}>
@@ -285,8 +291,8 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
         </Pressable>
       ) : null}
       {total > 0 && !LIVE_TYPES.includes(type) ? (
-        <Body muted style={{ fontSize: 12 }}>
-          Tap a stream to play it · hold to download it to your phone
+        <Body muted style={{ fontSize: tvFont(12) }}>
+          {IS_TV ? 'Press a stream to play it · ⬇ downloads it to this TV' : 'Tap a stream to play it · hold to download it to your phone'}
         </Body>
       ) : null}
 
@@ -294,7 +300,7 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: Spacing.two }}>
+          contentContainerStyle={[{ gap: Spacing.two }, TvRowPad]}>
           {FILTERS.map((f) => (
             <Pressable
               key={f.id}
@@ -311,7 +317,7 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
-          contentContainerStyle={{ gap: Spacing.two }}>
+          contentContainerStyle={[{ gap: Spacing.two }, TvRowPad]}>
           {['all', ...providers].map((p) => (
             <Pressable
               key={p}
@@ -368,14 +374,16 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
               const key = `${addon.manifest.id}:${i}`;
               const info = parseStream(s);
               const cachedHere = isCached(s);
+              const canSave = !LIVE_TYPES.includes(type);
               return (
+                <View key={key} style={styles.streamRow}>
                 <Pressable
-                  key={key}
                   onPress={() => pick(s, addon.manifest.id, key)}
-                  onLongPress={() => save(s)}
+                  onLongPress={canSave ? () => save(s) : undefined}
                   delayLongPress={400}
                   disabled={busy !== null}
-                  style={styles.stream}>
+                  hasTVPreferredFocus={IS_TV && key === firstKey}
+                  style={[styles.stream, { flex: 1 }]}>
                   <View style={{ flex: 1, gap: 2 }}>
                     <Text style={styles.name}>
                       {(s.name ?? addon.manifest.name).replace(/\n/g, ' ')}
@@ -409,6 +417,17 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
                   </View>
                   {busy === key ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 </Pressable>
+                {/* TV remotes can't hold: a button of its own saves the stream. */}
+                {IS_TV && canSave ? (
+                  <Pressable
+                    onPress={() => save(s)}
+                    disabled={busy !== null}
+                    accessibilityLabel="Download"
+                    style={styles.saveBtn}>
+                    <Ionicons name="cloud-download" size={28} color={Colors.text} />
+                  </Pressable>
+                ) : null}
+                </View>
               );
             })}
           </View>
@@ -439,8 +458,17 @@ const useStyles = makeStyles((Colors) => ({
     borderWidth: 1,
     borderColor: Colors.border,
   },
-  name: { color: Colors.text, fontWeight: '700' },
-  detail: { color: Colors.textSecondary, fontSize: 12, lineHeight: 17 },
+  streamRow: { flexDirection: 'row', gap: Spacing.two, alignItems: 'stretch' },
+  saveBtn: {
+    width: 72,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+    borderWidth: 1,
+    borderColor: Colors.border,
+  },
+  name: { color: Colors.text, fontWeight: '700', fontSize: tvFont(14) },
+  detail: { color: Colors.textSecondary, fontSize: tvFont(12), lineHeight: tvFont(17) },
   badges: { flexDirection: 'row', gap: 6, marginTop: 4, flexWrap: 'wrap' },
   badge: {
     paddingHorizontal: 8,
@@ -448,7 +476,7 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
   },
-  badgeText: { color: Colors.textSecondary, fontSize: 11, fontWeight: '600' },
+  badgeText: { color: Colors.textSecondary, fontSize: tvFont(11), fontWeight: '600' },
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: 6,

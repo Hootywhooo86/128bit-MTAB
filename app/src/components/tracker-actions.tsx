@@ -20,6 +20,7 @@ import {
 } from '@/lib/tracker';
 import { isAnime } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
+import { IS_TV } from '@/constants/tv';
 import { PixelSpinner } from '@/components/fx';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -158,14 +159,14 @@ export function TrackerActions({ item: given }: { item: TrackerRef }) {
       </View>
 
       <Modal visible={modal !== null} transparent animationType="fade" onRequestClose={() => setModal(null)}>
-        <Pressable style={styles.backdrop} onPress={() => setModal(null)}>
-          <Pressable style={styles.modal} onPress={() => {}}>
+        <Pressable style={styles.backdrop} focusable={!IS_TV} onPress={() => setModal(null)}>
+          <Pressable style={styles.modal} focusable={!IS_TV} onPress={() => {}}>
             {modal === 'rate' && found ? (
               <>
                 <Text style={styles.heading}>Rate {item.title}</Text>
                 <View style={styles.grid}>
                   {Array.from({ length: 10 }, (_, n) => n + 1).map((n) => (
-                    <Pressable key={n} style={[styles.num, found.rating === n && styles.buttonOn]} onPress={() => { setModal(null); run(() => rateInTracker(found.id, n)); }}>
+                    <Pressable key={n} hasTVPreferredFocus={IS_TV && n === (found.rating || 1)} style={[styles.num, found.rating === n && styles.buttonOn]} onPress={() => { setModal(null); run(() => rateInTracker(found.id, n)); }}>
                       <Text style={[styles.numText, found.rating === n && { color: Colors.accentText }]}>{n}</Text>
                     </Pressable>
                   ))}
@@ -177,8 +178,8 @@ export function TrackerActions({ item: given }: { item: TrackerRef }) {
                 <Text style={styles.heading}>Add to a Tracker list</Text>
                 {lists === null ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 <ScrollView style={{ maxHeight: 320 }}>
-                  {(lists ?? []).map((l) => (
-                    <Pressable key={l.id} style={styles.listRow} onPress={() => { setModal(null); run(() => addToTrackerList(l.id, item), `Added to ${l.name}`); }}>
+                  {(lists ?? []).map((l, i) => (
+                    <Pressable key={l.id} hasTVPreferredFocus={IS_TV && i === 0} style={styles.listRow} onPress={() => { setModal(null); run(() => addToTrackerList(l.id, item), `Added to ${l.name}`); }}>
                       <Ionicons name="add-circle-outline" size={22} color={Colors.accent} />
                       <Text style={styles.listName}>{l.name}</Text>
                       <Text style={styles.muted}>{l.item_count}</Text>

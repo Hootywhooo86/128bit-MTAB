@@ -1,3 +1,4 @@
+import { IS_TV } from '@/constants/tv';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
@@ -75,7 +76,7 @@ export default function StatsScreen() {
       if (window.confirm('Reset all statistics?')) go();
       return;
     }
-    Alert.alert('Reset statistics', 'This clears all listening, watching and reading stats.', [
+    Alert.alert('Reset statistics', IS_TV ? 'This clears all watching stats.' : 'This clears all listening, watching and reading stats.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: go },
     ]);
@@ -233,7 +234,7 @@ export default function StatsScreen() {
       </Group>
 
       <Text style={styles.since}>
-        Counting since {new Date(stats.since).toLocaleDateString()}. Stats stay on this phone.
+        Counting since {new Date(stats.since).toLocaleDateString()}. Stats stay on this {IS_TV ? 'TV' : 'phone'}.
       </Text>
       <Group>
         <Row icon="trash" title="Reset statistics" danger onPress={reset} />
