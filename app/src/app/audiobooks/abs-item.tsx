@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { formatBookLength } from '@/components/book-row';
 import { PlayableActions } from '@/components/playable-actions';
@@ -8,6 +8,7 @@ import { Body, Cover, EmptyState, Title } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
 import { absBook } from '@/lib/audiobookshelf';
 import type { PlayableBook } from '@/lib/types';
+import { PixelSpinner } from '@/components/fx';
 
 /** One Audiobookshelf audiobook: details, play, download and chapters. */
 export default function AbsItemScreen() {
@@ -27,7 +28,7 @@ export default function AbsItemScreen() {
   if (!book) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }

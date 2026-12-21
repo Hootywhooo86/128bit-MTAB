@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Text, View } from 'react-native';
+import { Animated, Text, View } from 'react-native';
 
 import { ReleaseButtons } from '@/components/torbox-button';
 import { Body, Cover, Heading } from '@/components/ui';
@@ -8,6 +8,7 @@ import { retryAbbNow, searchAbbSmart, type AbbResult, type AbbSearch } from '@/l
 import { resolveTorrent } from '@/lib/feeds';
 import type { WantedInput } from '@/lib/wanted';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** AudiobookBay search results for `query`, best matches first, with Load more. */
 export function AbbResults({
@@ -75,7 +76,7 @@ export function AbbResults({
     <View style={{ gap: Spacing.two, paddingHorizontal: Spacing.three }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
         <Heading style={{ flex: 1 }}>AudiobookBay</Heading>
-        {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+        {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       </View>
       {error ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>

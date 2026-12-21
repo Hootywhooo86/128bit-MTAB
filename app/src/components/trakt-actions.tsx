@@ -1,6 +1,6 @@
 import Ionicons from '@/components/pixel-icons';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -23,6 +23,7 @@ import {
   type TraktList,
 } from '@/lib/trakt-library';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type State = Awaited<ReturnType<typeof titleState>>;
 type IconName = ComponentProps<typeof Ionicons>['name'];
@@ -68,7 +69,7 @@ export function LinkToTrakt({
           <Pressable style={styles.modal} onPress={() => {}}>
             <Text style={styles.heading}>Which one is it on Trakt?</Text>
             <Input value={query} onChangeText={setQuery} returnKeyType="search" onSubmitEditing={() => search(query)} />
-            {!hits ? <ActivityIndicator /> : null}
+            {!hits ? <PixelSpinner size="small" /> : null}
             <ScrollView style={{ maxHeight: 360 }}>
               {hits?.map((h) => (
                 <Pressable
@@ -199,13 +200,13 @@ export function TraktActions({ type, imdb }: { type: string; imdb: string }) {
     <View style={styles.wrap}>
       <Text style={styles.heading}>Trakt</Text>
       {!state ? (
-        <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
       ) : (
         <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: Spacing.two }}>
           {buttons.map((b) => (
             <Pressable key={b.id} onPress={b.press} style={[styles.button, b.on && styles.buttonOn]} disabled={!!busy}>
               {busy === b.id ? (
-                <ActivityIndicator size="small" color={b.on ? Colors.accentText : Colors.accent} />
+                <PixelSpinner size="small" color={b.on ? Colors.accentText : Colors.accent} />
               ) : (
                 <Ionicons name={b.icon} size={20} color={b.on ? Colors.accentText : Colors.text} />
               )}
@@ -297,7 +298,7 @@ function ListsModal({
       <View style={styles.backdrop}>
         <View style={styles.modal}>
           <Text style={styles.heading}>Your Trakt lists</Text>
-          {!lists ? <ActivityIndicator color={Colors.accent} /> : null}
+          {!lists ? <PixelSpinner size="small" color={Colors.accent} /> : null}
           {lists?.length === 0 ? <Text style={styles.muted}>No lists yet. Make one below.</Text> : null}
           <ScrollView style={{ maxHeight: 320 }}>
             {lists?.map((l) => (
@@ -311,7 +312,7 @@ function ListsModal({
                   setBusy(null);
                 }}>
                 {busy === l.id ? (
-                  <ActivityIndicator size="small" color={Colors.accent} />
+                  <PixelSpinner size="small" color={Colors.accent} />
                 ) : (
                   <Ionicons name={l.has ? 'checkbox' : 'square-outline'} size={22} color={l.has ? Colors.accent : Colors.text} />
                 )}

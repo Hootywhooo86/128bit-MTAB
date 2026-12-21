@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 
 import { Button, Cover, EmptyState, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -13,6 +13,7 @@ import {
   type AbsLibrary,
 } from '@/lib/audiobookshelf';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** Browse and search your Audiobookshelf libraries. */
 export default function AbsBrowseScreen() {
@@ -107,7 +108,7 @@ export default function AbsBrowseScreen() {
         {error ? <Text style={{ color: Colors.danger }}>{error}</Text> : null}
       </View>
       {!items ? (
-        <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.four }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.four }} />
       ) : (
         <FlatList
           data={items}

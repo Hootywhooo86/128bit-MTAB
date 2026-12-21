@@ -1,9 +1,10 @@
 import Ionicons from '@/components/pixel-icons';
 import { Children, Fragment, type ComponentProps, type ReactNode } from 'react';
-import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { Pressable } from '@/components/focusable';
+import { PixelToggle } from '@/components/ui';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -121,7 +122,7 @@ export function ChoiceRow<T extends string | number>({
   );
 }
 
-/** A switch in the accent colour with a white thumb on every platform. */
+/** The on/off switch used across Settings: an 8-bit PixelToggle. */
 export function ThemedSwitch({
   value,
   onValueChange,
@@ -129,18 +130,7 @@ export function ThemedSwitch({
   value: boolean;
   onValueChange: (v: boolean) => void;
 }) {
-  const Colors = useColors();
-  // react-native-web colours the "on" thumb with its own prop.
-  const webThumb = { activeThumbColor: '#fff' } as object;
-  return (
-    <Switch
-      value={value}
-      onValueChange={onValueChange}
-      trackColor={{ true: Colors.accent, false: Colors.border }}
-      thumbColor="#fff"
-      {...webThumb}
-    />
-  );
+  return <PixelToggle value={value} onValueChange={onValueChange} />;
 }
 
 export function Chip({ label }: { label: string }) {

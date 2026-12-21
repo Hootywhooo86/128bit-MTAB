@@ -1,7 +1,7 @@
 import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -20,6 +20,7 @@ import {
 } from '@/lib/tracker';
 import { isAnime } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type IconName = ComponentProps<typeof Ionicons>['name'];
 
@@ -153,7 +154,7 @@ export function TrackerActions({ item: given }: { item: TrackerRef }) {
           setLists([...all].sort((a, b) => rank(a) - rank(b)));
         })}
         {found ? button(found.rating ? 'star' : 'star-outline', found.rating ? `${found.rating}/10` : 'Rate', () => setModal('rate'), !!found.rating) : null}
-        {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+        {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       </View>
 
       <Modal visible={modal !== null} transparent animationType="fade" onRequestClose={() => setModal(null)}>
@@ -174,7 +175,7 @@ export function TrackerActions({ item: given }: { item: TrackerRef }) {
             {modal === 'lists' ? (
               <>
                 <Text style={styles.heading}>Add to a Tracker list</Text>
-                {lists === null ? <ActivityIndicator color={Colors.accent} /> : null}
+                {lists === null ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 <ScrollView style={{ maxHeight: 320 }}>
                   {(lists ?? []).map((l) => (
                     <Pressable key={l.id} style={styles.listRow} onPress={() => { setModal(null); run(() => addToTrackerList(l.id, item), `Added to ${l.name}`); }}>

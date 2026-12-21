@@ -4,7 +4,6 @@ import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
-  ActivityIndicator,
   Animated,
   Alert,
   FlatList,
@@ -16,7 +15,7 @@ import {
 } from 'react-native';
 
 import { CalendarRow } from '@/components/calendar';
-import { FadeIn, PosterSkeletons, usePressScale } from '@/components/fx';
+import { FadeIn, PosterSkeletons, usePressScale, PixelSpinner } from '@/components/fx';
 import { Body, Button, EmptyState, Heading, Input, ProgressBar } from '@/components/ui';
 import { PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
 import { fetchMetas, isBrowsable, supportsSearch, catalogTab } from '@/lib/addons';
@@ -252,7 +251,7 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
               ) : null}
               {starting === item.key ? (
                 <View style={[StyleSheet.absoluteFill, styles.starting]}>
-                  <ActivityIndicator color={Colors.accent} />
+                  <PixelSpinner size="small" color={Colors.accent} />
                 </View>
               ) : null}
             </View>

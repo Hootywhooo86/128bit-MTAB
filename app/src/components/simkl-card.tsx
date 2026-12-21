@@ -1,7 +1,7 @@
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -16,6 +16,7 @@ import {
   type SimklPin,
 } from '@/lib/simkl';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** Connect Simkl: Client ID → PIN code on simkl.com → scrobbling. */
 export function SimklCard() {
@@ -100,7 +101,7 @@ export function SimklCard() {
     <View style={styles.card}>
       <Text style={styles.logo}>simkl</Text>
       {configured === null ? (
-        <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
       ) : connected ? (
         <>
           <Text style={{ color: Colors.success }}>Connected{user ? ` as ${user}` : ''}</Text>
@@ -125,7 +126,7 @@ export function SimklCard() {
             It’s been copied, and Simkl opened in your browser (code filled in for new apps).
             Approve 128bit there; this updates by itself.
           </Text>
-          <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+          <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
         </>
       ) : configured && !editing ? (
         <>

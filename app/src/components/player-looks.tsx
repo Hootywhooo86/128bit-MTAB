@@ -7,10 +7,10 @@
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
-import { motionOff, useBounce } from '@/components/fx';
+import { motionOff, useBounce, PixelSpinner } from '@/components/fx';
 import { Cover } from '@/components/ui';
 import { Pixel, PixelFont, PixelFontBold, Spacing, useColors } from '@/constants/theme';
 import { useCover } from '@/lib/covers';
@@ -150,7 +150,7 @@ function Key({
 
 function PlayIcon({ props, color, size }: { props: LookProps; color: string; size: number }) {
   return props.loading ? (
-    <ActivityIndicator color={color} />
+    <PixelSpinner size="small" color={color} />
   ) : (
     <Ionicons name={props.playing ? 'pause' : 'play'} size={size} color={color} />
   );

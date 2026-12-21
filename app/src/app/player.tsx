@@ -2,7 +2,6 @@ import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Animated,
   Modal,
@@ -16,7 +15,7 @@ import {
   type LayoutChangeEvent,
 } from 'react-native';
 
-import { Starfield, ZoomIn, useBounce } from '@/components/fx';
+import { Starfield, ZoomIn, useBounce, PixelSpinner } from '@/components/fx';
 import { PixelFrame } from '@/components/pixel-frame';
 import {
   BigCoverLook,
@@ -203,7 +202,7 @@ export default function PlayerScreen() {
         }}
         accessibilityLabel={p.playing ? 'Pause' : 'Play'}>
         {p.loading ? (
-          <ActivityIndicator color={Colors.accentText} size={wide ? 'large' : 'small'} />
+          <PixelSpinner color={Colors.accentText} size={wide ? 'large' : 'small'} />
         ) : (
           <Ionicons name={p.playing ? 'pause' : 'play'} size={wide ? 56 : 36} color={Colors.accentText} />
         )}

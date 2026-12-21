@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -33,6 +32,7 @@ import {
 import { usePrefs } from '@/lib/prefs';
 import { addChapterRead } from '@/lib/stats';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const MODES = ['vertical', 'rtl', 'ltr'] as const;
 
@@ -249,7 +249,7 @@ export default function ReaderScreen() {
         </View>
       ) : !pages ? (
         <View style={styles.center}>
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         </View>
       ) : (
         spread ? (

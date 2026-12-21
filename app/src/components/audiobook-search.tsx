@@ -2,7 +2,6 @@ import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Keyboard,
   Text,
@@ -24,6 +23,7 @@ import {
 } from '@/lib/audible';
 import { getWanted, wantedId } from '@/lib/wanted';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const MODES: { id: SearchMode; label: string; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
   { id: 'title', label: 'Title', icon: 'book-outline' },
@@ -165,7 +165,7 @@ export function AudiobookSearch({ onActive }: { onActive: (active: boolean) => v
           ) : error ? (
             <Text style={[styles.muted, { color: Colors.danger, padding: Spacing.three }]}>{error}</Text>
           ) : !results ? (
-            <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.four }} />
+            <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.four }} />
           ) : (
             <FlatList
               data={results}

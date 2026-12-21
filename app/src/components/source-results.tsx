@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { ReleaseButtons } from '@/components/torbox-button';
 import { Body, Heading, formatBytes } from '@/components/ui';
@@ -15,6 +15,7 @@ import {
 import { getTorboxKey } from '@/lib/storage';
 import { checkCached, magnetFromHash } from '@/lib/torbox';
 import type { WantedInput } from '@/lib/wanted';
+import { PixelSpinner } from '@/components/fx';
 
 /**
  * Torrent results for `query` from every enabled download source, each with TorBox and
@@ -92,7 +93,7 @@ export function SourceResults({
     <View style={{ gap: Spacing.two, paddingHorizontal: Spacing.three }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
         <Heading style={{ flex: 1 }}>{title}</Heading>
-        {pending > 0 ? <ActivityIndicator color={Colors.accent} /> : null}
+        {pending > 0 ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       </View>
       {errors.map((e) => (
         <Body key={e} muted style={{ fontSize: 12, color: Colors.danger }}>

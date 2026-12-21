@@ -12,7 +12,7 @@ import {
 import { Image } from 'expo-image';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TrackSheet, type SubtitleChoice } from '@/components/track-sheet';
@@ -40,7 +40,7 @@ import { sessionEnd, sessionTick } from '@/lib/sessions';
 import { scrobble } from '@/lib/trakt';
 import { episodeFinished } from '@/lib/trakt-library';
 import { keepNextEpisodes } from '@/lib/keep-next';
-import { PixelBurst } from '@/components/fx';
+import { PixelBurst, PixelSpinner } from '@/components/fx';
 import { rememberFailed, rememberLiked } from '@/lib/stream-memory';
 import { getVideoDownload } from '@/lib/video-downloads';
 import {
@@ -771,7 +771,7 @@ export default function WatchScreen() {
             <Image source={{ uri: item.poster }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : null}
           <View style={styles.loadingShade} />
-          <ActivityIndicator size="large" color={Colors.accent} />
+          <PixelSpinner size="large" color={Colors.accent} />
           <Text style={styles.loadingTitle} numberOfLines={2}>
             {item.title}
           </Text>
@@ -873,7 +873,7 @@ export default function WatchScreen() {
                 <Text style={styles.nextStatusText}>{next.message}</Text>
               ) : (
                 <>
-                  <ActivityIndicator color="#fff" />
+                  <PixelSpinner size="small" color="#fff" />
                   <Text style={styles.nextStatusText} numberOfLines={1}>
                     {next.status === 'downloading'
                       ? `TorBox is fetching ${next.label} · ${Math.round(next.progress * 100)}%`

@@ -1,7 +1,7 @@
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Alert, Linking, Modal, Platform, Text, View } from 'react-native';
+import { Alert, Linking, Modal, Platform, Text, View } from 'react-native';
 
 import { Chip, SectionTitle, SettingsPage, ThemedSwitch } from '@/components/settings-ui';
 import { Button, Input } from '@/components/ui';
@@ -21,6 +21,7 @@ import { useAddons } from '@/lib/hooks';
 import { isEnabled } from '@/lib/storage';
 import type { AddonPlace, InstalledAddon } from '@/lib/types';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const SUGGESTED = DEFAULT_ADDONS;
 
@@ -266,7 +267,7 @@ function AddonCard({ addon, first, last, busy, onToggle, onMove, onRefresh, onRe
       </View>
 
       <View style={styles.actions}>
-        {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+        {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
         {!first ? <Action icon="arrow-up" label="Move up" onPress={() => onMove(-1)} /> : null}
         {!last ? <Action icon="arrow-down" label="Move down" onPress={() => onMove(1)} /> : null}
         <Action icon="refresh" label="Refresh" onPress={onRefresh} />

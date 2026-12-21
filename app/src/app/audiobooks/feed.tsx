@@ -2,7 +2,6 @@ import Ionicons from '@/components/pixel-icons';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   RefreshControl,
   Text,
@@ -16,6 +15,7 @@ import { getTorboxKey } from '@/lib/storage';
 import { addMagnet, checkCached } from '@/lib/torbox';
 import { Pressable } from '@/components/focusable';
 import { canGetTorrents } from '@/lib/torrent-device';
+import { PixelSpinner } from '@/components/fx';
 
 /** The newest posts in an RSS feed; send any of them to TorBox. */
 export default function FeedScreen() {
@@ -58,7 +58,7 @@ export default function FeedScreen() {
       {error && !items ? (
         <EmptyState title="Couldn’t load the feed" body={error} />
       ) : !items ? (
-        <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.five }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.five }} />
       ) : (
         <FlatList
           data={visible}
@@ -166,7 +166,7 @@ function FeedRow({ item }: { item: FeedItem }) {
             onPress={send}
             accessibilityLabel="Send to TorBox">
             {state === 'sending' ? (
-              <ActivityIndicator size="small" color={Colors.accentText} />
+              <PixelSpinner size="small" color={Colors.accentText} />
             ) : (
               <>
                 <Ionicons name="cloud-download" size={16} color={Colors.accentText} />
@@ -186,7 +186,7 @@ function FeedRow({ item }: { item: FeedItem }) {
             {torrent?.size ? <Text style={styles.meta}>{torrent.size}</Text> : null}
             {item.sharedBy ? <Text style={styles.meta}>Shared by {item.sharedBy}</Text> : null}
             {!torrent && typeof state !== 'object' ? (
-              <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+              <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
             ) : null}
             {item.summary ? <Text style={styles.summary}>{item.summary}</Text> : null}
           </View>

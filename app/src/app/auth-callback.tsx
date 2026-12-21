@@ -1,9 +1,8 @@
 import { router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator } from 'react-native';
 
 import { SettingsPage } from '@/components/settings-ui';
-import { Body, Button } from '@/components/ui';
+import { Body, Button, PixelLoading } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { finishProviderSignIn } from '@/lib/account';
 
@@ -29,7 +28,7 @@ export default function AuthCallback() {
           <Button label="Back to Account" onPress={() => router.replace('/settings/account')} />
         </>
       ) : (
-        <ActivityIndicator color={Colors.accent} />
+        <PixelLoading label="SIGNING IN…" />
       )}
     </SettingsPage>
   );

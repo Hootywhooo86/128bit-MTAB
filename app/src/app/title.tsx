@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router, Stack, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -14,7 +14,7 @@ import { TrackerPlus } from '@/components/tracker-sheet';
 import { CalendarButton } from '@/components/calendar';
 import { PixelBlock, PixelPlay } from '@/components/pixel-art';
 import { MoreLikeThis, RatingsRow, TmdbDetails, useEnrichment } from '@/components/title-extras';
-import { Body, EmptyState, Title } from '@/components/ui';
+import { Body, EmptyState, Title, PixelLoading } from '@/components/ui';
 import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { fetchMeta } from '@/lib/addons';
 import { kitsuMeta } from '@/lib/kitsu';
@@ -167,7 +167,7 @@ export default function TitleScreen() {
         {error ? (
           <EmptyState title="Couldn’t load this title" body={error} />
         ) : (
-          <ActivityIndicator color={Colors.accent} />
+          <PixelLoading />
         )}
       </View>
     );

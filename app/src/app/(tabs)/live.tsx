@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -18,6 +17,7 @@ import { getActiveAddons } from '@/lib/storage';
 import { setNowWatching } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
 import { IS_TV } from '@/constants/tv';
+import { PixelSpinner } from '@/components/fx';
 
 type Row = {
   id: string;
@@ -156,7 +156,7 @@ export default function LiveScreen() {
   if (!channels) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }

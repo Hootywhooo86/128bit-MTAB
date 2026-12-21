@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { Button, Cover, EmptyState, ProgressBar, formatBytes } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
 import { listAudioItems, type TorboxItem } from '@/lib/torbox';
 import { Pressable } from '@/components/focusable';
 import { canGetTorrents } from '@/lib/torrent-device';
+import { PixelSpinner } from '@/components/fx';
 
 /** Everything with audio files in the user's TorBox account. */
 export default function TorboxCloudScreen() {
@@ -52,7 +53,7 @@ export default function TorboxCloudScreen() {
   if (!items) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }

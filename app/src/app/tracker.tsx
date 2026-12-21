@@ -1,15 +1,14 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { Body, EmptyState, Heading } from '@/components/ui';
-import { Spacing, makeStyles, useColors } from '@/constants/theme';
+import { Body, EmptyState, Heading, PixelLoading } from '@/components/ui';
+import { Spacing, makeStyles } from '@/constants/theme';
 import { Pressable } from '@/components/focusable';
 import { airDay, asRowItems, getTrackerCalendar, getTrackerUpNext, trackerSignedIn, type CalendarEntry, type TrackerItem } from '@/lib/tracker';
 
 /** Your 128bit Tracker: Up next and everything coming up (new episodes, releases). */
 export default function TrackerScreen() {
-  const Colors = useColors();
   const styles = useStyles();
   const [state, setState] = useState<{ signedIn: boolean; upnext: TrackerItem[]; calendar: CalendarEntry[]; error?: string } | null>(null);
 
@@ -36,7 +35,7 @@ export default function TrackerScreen() {
     if (row) router.push({ pathname: '/title', params: { type: row.openType, id: row.id } });
   };
 
-  if (!state) return <ActivityIndicator style={{ marginTop: 40 }} color={Colors.accent} />;
+  if (!state) return <PixelLoading />;
   if (!state.signedIn) {
     return (
       <EmptyState

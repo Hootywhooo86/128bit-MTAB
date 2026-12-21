@@ -3,7 +3,6 @@ import { Image } from 'expo-image';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -13,7 +12,7 @@ import {
   View,
 } from 'react-native';
 
-import { Body, Button, EmptyState, Title } from '@/components/ui';
+import { Body, Button, EmptyState, Title, PixelLoading } from '@/components/ui';
 import { TrackerActions } from '@/components/tracker-actions';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
@@ -41,6 +40,7 @@ import {
 } from '@/lib/comic-downloads';
 import { rememberChapters } from '@/lib/comic-session';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** A comic: details, add to library, and its chapters. */
 export default function ComicScreen() {
@@ -94,7 +94,7 @@ export default function ComicScreen() {
   if (!comic) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelLoading />
       </View>
     );
   }
@@ -239,7 +239,7 @@ export default function ComicScreen() {
                 </Pressable>
               ) : null}
             </View>
-            {!chapters ? <ActivityIndicator color={Colors.accent} /> : null}
+            {!chapters ? <PixelSpinner size="small" color={Colors.accent} /> : null}
             {chapters?.length === 0 ? (
               <Body muted>
                 No English chapters on MangaDex for this one (it may be officially licensed).

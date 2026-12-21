@@ -1,12 +1,13 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, View } from 'react-native';
+import { ScrollView, View } from 'react-native';
 
 import { PlayableActions } from '@/components/playable-actions';
 import { Body, Cover, EmptyState, ProgressBar, Title } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
 import { bookFromTorboxItem, type ResolveResult } from '@/lib/resolve';
 import { getItem, type TorboxItem } from '@/lib/torbox';
+import { PixelSpinner } from '@/components/fx';
 
 /** A book straight from the user's TorBox cloud (no addon involved). */
 export default function CloudItemScreen() {
@@ -55,7 +56,7 @@ export default function CloudItemScreen() {
   if (!result) {
     return (
       <View style={styles.center}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }

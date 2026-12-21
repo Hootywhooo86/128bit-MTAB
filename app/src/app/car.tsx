@@ -2,11 +2,11 @@ import Ionicons from '@/components/pixel-icons';
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { type ComponentProps } from 'react';
-import { ActivityIndicator, Animated, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/focusable';
-import { useBounce } from '@/components/fx';
+import { useBounce, PixelSpinner } from '@/components/fx';
 import { EmptyState, formatTime } from '@/components/ui';
 import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { usePlayer } from '@/lib/player';
@@ -40,7 +40,7 @@ export default function CarMode() {
       }}
       label={p.playing ? 'Pause' : 'Play'}>
       {p.loading ? (
-        <ActivityIndicator size="large" color={Colors.accentText} />
+        <PixelSpinner size="large" color={Colors.accentText} />
       ) : (
         <Ionicons name={p.playing ? 'pause' : 'play'} size={wide ? 120 : 140} color={Colors.accentText} />
       )}
