@@ -75,6 +75,8 @@ export function VideoBrowse({ type, noun }: Props) {
   const clear = () => {
     setQuery('');
     setSubmitted('');
+    // TV: hide the search box again.
+    if (IS_TV) router.setParams({ search: '' });
   };
   // Android back while showing results: back to the rows, not out of the tab.
   useEffect(() => {

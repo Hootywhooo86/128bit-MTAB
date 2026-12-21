@@ -30,7 +30,7 @@ const ITEMS: Item[] = [
     go: '/settings/account',
   },
   { section: 'Account', icon: 'sync', title: 'Tracking', subtitle: 'Trakt, Simkl and 128bit Tracker lists', words: 'trakt simkl scrobble watched tracker lists calendar', go: '/settings/tracking' },
-  { section: 'Account', icon: 'stats-chart', title: 'Statistics', subtitle: 'Listening, watching and reading time', words: 'stats time hours streak', go: '/settings/stats' },
+  { section: 'Account', icon: 'stats-chart', title: 'Statistics', subtitle: IS_TV ? 'Watching time and streaks' : 'Listening, watching and reading time', words: 'stats time hours streak', go: '/settings/stats' },
   { section: 'Account', icon: 'save', title: 'Backup & restore', subtitle: 'Save everything to a file, or bring it back', words: 'backup restore export import file new phone transfer', go: '/settings/backup', show: !IS_TV },
 
   { section: 'Watch & listen', icon: 'play', title: 'Playback', subtitle: 'Subtitles, skip times, speed, player look and stream order', words: 'subtitles captions cc english audio language skip intro speed resume stream quality size 4k hdr player look cassette sleep battery notification keep next episodes', go: '/settings/playback' },
@@ -51,7 +51,7 @@ const ITEMS: Item[] = [
   { section: 'Look', icon: 'color-palette', title: 'Layout', subtitle: 'Accent colour, AMOLED black, sounds', words: 'theme colour color accent amoled black dark sound effects sfx haptics vibration vibrate', go: '/settings/layout' },
 
   { section: 'About', icon: 'information-circle', title: 'About 128bit', subtitle: 'Version, updates, data sources', words: 'version build update install new', go: '/settings/about' },
-  { section: 'About', icon: 'cafe', title: 'Buy me a Ko-fi', subtitle: 'Enjoying 128bitPlay? Support it at ko-fi.com/128bit', words: 'support donate', go: () => Linking.openURL('https://ko-fi.com/128bit') },
+  { section: 'About', icon: 'cafe', title: 'Buy me a Ko-fi', subtitle: 'Enjoying 128bitPlay? Support it at ko-fi.com/128bit', words: 'support donate', go: () => Linking.openURL('https://ko-fi.com/128bit'), show: !IS_TV },
 ];
 
 const open = (go: Item['go']) => (typeof go === 'function' ? go() : router.push(go));
