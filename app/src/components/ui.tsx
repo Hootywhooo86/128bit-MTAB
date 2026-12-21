@@ -17,6 +17,7 @@ import { useCover } from '@/lib/covers';
 import { Pressable } from '@/components/focusable';
 import { PixelSpinner, TypeOn, motionOff } from '@/components/fx';
 import PixelIcon, { type PixelIconName } from '@/components/pixel-icons';
+import { feedback } from '@/lib/sfx';
 
 export function Title({ style, ...rest }: TextProps) {
   const styles = useStyles();
@@ -58,6 +59,7 @@ export function Button({
   loading,
   disabled,
   style,
+  onPress,
   ...rest
 }: ButtonProps) {
   const Colors = useColors();
@@ -66,6 +68,14 @@ export function Button({
     <Pressable
       accessibilityRole="button"
       disabled={disabled || loading}
+      // Optional 8-bit tap sound and buzz (Settings → Layout; both off/quiet by default).
+      onPress={
+        onPress &&
+        ((e) => {
+          feedback('tap');
+          onPress(e);
+        })
+      }
       style={({ pressed }) => [
         styles.button,
         variant === 'primary' && styles.buttonPrimary,
