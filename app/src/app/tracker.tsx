@@ -38,7 +38,7 @@ export default function TrackerScreen() {
   if (!state) return <PixelLoading />;
   if (!state.signedIn) {
     return (
-      <EmptyState
+      <EmptyState icon="person-circle"
         title="Sign in to see your Tracker"
         body="128bit Tracker uses the same 128bit account as this app (Settings → Account). Every account has its own lists."
       />

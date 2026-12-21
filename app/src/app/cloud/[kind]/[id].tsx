@@ -52,7 +52,7 @@ export default function CloudItemScreen() {
     };
   }, [params.kind, itemId]);
 
-  if (error) return <EmptyState title="Couldn't open this item" body={error} />;
+  if (error) return <EmptyState icon="information-circle" title="Couldn't open this item" body={error} />;
   if (!result) {
     return (
       <View style={styles.center}>

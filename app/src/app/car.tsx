@@ -26,7 +26,7 @@ export default function CarMode() {
   const wide = width > height;
   const playBounce = useBounce();
 
-  if (!p.book) return <EmptyState title="Nothing playing" body="Pick a book from Audiobooks." />;
+  if (!p.book) return <EmptyState icon="headset-outline" title="Nothing playing" body="Pick a book from Audiobooks." />;
   const chapter = p.mark?.title ?? p.book.chapters[p.chapterIndex]?.title;
   const left = Math.max(0, (p.mark ? (p.book.chapters[p.chapterIndex]?.marks?.[p.mark.index + 1]?.start ?? p.duration) : p.duration) - p.position);
 

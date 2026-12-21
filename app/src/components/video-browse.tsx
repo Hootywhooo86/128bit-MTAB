@@ -80,7 +80,7 @@ export function VideoBrowse({ type, noun }: Props) {
   if (loaded && !addons.some((a) => a.manifest.catalogs.some((c) => [type, 'all'].includes(catalogTab(a, c))))) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="apps-outline"
           title={`No ${noun} yet`}
           body={
             type === 'anime'
@@ -123,7 +123,7 @@ export function VideoBrowse({ type, noun }: Props) {
       {!submitted ? <TraktRows type={type} /> : null}
 
       {submitted && rows.length === 0 && !animeSearch ? (
-        <EmptyState title="Nothing to search" body={`None of your addons can search ${noun}.`} />
+        <EmptyState icon="search" title="Nothing to search" body={`None of your addons can search ${noun}.`} />
       ) : null}
       {submitted && type !== 'anime' ? <TraktSearchRow type={type} query={submitted} /> : null}
       {animeSearch ? <AnimeSearchRow key={`anime/${submitted}`} query={submitted} addons={addons} rows={rows} /> : null}

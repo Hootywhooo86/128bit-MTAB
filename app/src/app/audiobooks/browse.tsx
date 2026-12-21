@@ -141,7 +141,7 @@ export default function BrowseAudiobooksScreen() {
       {submitted ? <FreeBookResults key={`free:${submitted}`} query={submitted} /> : null}
       {submitted ? <SourceResults key={submitted} query={submitted} /> : null}
       {rows.length === 0 && !sourceCount && !catalogCount ? (
-        <EmptyState
+        <EmptyState icon="search"
           title={submitted ? 'Nothing to search' : 'No audiobook addons'}
           body={
             submitted

@@ -245,16 +245,16 @@ export default function AudiobooksScreen() {
         ListEmptyComponent={
           showComing ? null : tab === 'library' ? (
             shelf.length ? (
-              <EmptyState title="Nothing here" body="No books match this filter." />
+              <EmptyState icon="apps-outline" title="Nothing here" body="No books match this filter." />
             ) : (
-              <EmptyState
+              <EmptyState icon="library"
                 title="Your library is empty"
                 body="Find a book from your addons or your TorBox cloud.">
                 <Button label="Find audiobooks" onPress={() => router.push('/audiobooks/browse')} />
               </EmptyState>
             )
           ) : (
-            <EmptyState
+            <EmptyState icon="download"
               title="Nothing downloading"
               body={
                 offlineSupported

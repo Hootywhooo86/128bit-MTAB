@@ -24,7 +24,7 @@ export default function AbsItemScreen() {
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [id]);
 
-  if (error) return <EmptyState title="Couldn’t open this book" body={error} />;
+  if (error) return <EmptyState icon="information-circle" title="Couldn’t open this book" body={error} />;
   if (!book) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>

@@ -102,7 +102,7 @@ export function WantedList({ onCount }: { onCount?: (n: number) => void }) {
       }
       ListEmptyComponent={
         list ? (
-          <EmptyState
+          <EmptyState icon="bookmark-outline"
             title="Nothing wanted yet"
             body="Add a book above, or open a book in Find audiobooks and tap Add to Wanted."
           />

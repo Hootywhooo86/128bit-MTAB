@@ -67,7 +67,7 @@ export default function PlayerScreen() {
   }, [bookKey]);
   useEffect(loadBookmarks, [loadBookmarks]);
 
-  if (!p.book) return <EmptyState title="Nothing playing" body="Pick a book from Audiobooks." />;
+  if (!p.book) return <EmptyState icon="headset-outline" title="Nothing playing" body="Pick a book from Audiobooks." />;
   const book = p.book;
   const chapter = book.chapters[p.chapterIndex];
   const marks = chapter?.marks ?? [];

@@ -65,7 +65,7 @@ export default function AbsBrowseScreen() {
   if (connected === false) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="link"
           title="Connect Audiobookshelf"
           body="Sign in to your Audiobookshelf server to browse and play your own audiobooks.">
           <Button label="Open Integrations" onPress={() => router.push('/settings/integrations')} />
@@ -120,7 +120,7 @@ export default function AbsBrowseScreen() {
             gap: Spacing.three,
             paddingBottom: Spacing.five,
           }}
-          ListEmptyComponent={<EmptyState title="No audiobooks found" />}
+          ListEmptyComponent={<EmptyState icon="search" title="No audiobooks found" />}
           renderItem={({ item }) => (
             <Pressable
               style={styles.tile}

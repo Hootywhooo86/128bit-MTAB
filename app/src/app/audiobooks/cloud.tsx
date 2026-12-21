@@ -41,7 +41,7 @@ export default function TorboxCloudScreen() {
   if (needsKey) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="link"
           title="Connect TorBox"
           body="Add your TorBox API key to see your cloud audiobooks.">
           <Button label="Open Settings" onPress={() => router.push('/settings/integrations')} />
@@ -49,7 +49,7 @@ export default function TorboxCloudScreen() {
       </View>
     );
   }
-  if (error) return <EmptyState title="Couldn’t reach TorBox" body={error} />;
+  if (error) return <EmptyState icon="information-circle" title="Couldn’t reach TorBox" body={error} />;
   if (!items) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
@@ -75,7 +75,7 @@ export default function TorboxCloudScreen() {
           }}
         />
       }
-      ListEmptyComponent={<EmptyState title="No audiobooks in your TorBox yet" />}
+      ListEmptyComponent={<EmptyState icon="cloud-outline" title="No audiobooks in your TorBox yet" />}
       renderItem={({ item }) => (
         <Pressable
           style={styles.row}

@@ -56,7 +56,7 @@ export default function FeedScreen() {
     <View style={styles.screen}>
       <Stack.Screen options={{ title: name || 'Latest uploads' }} />
       {error && !items ? (
-        <EmptyState title="Couldn’t load the feed" body={error} />
+        <EmptyState icon="information-circle" title="Couldn’t load the feed" body={error} />
       ) : !items ? (
         <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.five }} />
       ) : (

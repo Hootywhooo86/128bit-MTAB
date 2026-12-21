@@ -90,7 +90,7 @@ export default function ComicScreen() {
     }, [id]),
   );
 
-  if (error && !comic) return <EmptyState title="Couldn’t load this comic" body={error} />;
+  if (error && !comic) return <EmptyState icon="information-circle" title="Couldn’t load this comic" body={error} />;
   if (!comic) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>

@@ -164,7 +164,7 @@ export default function LiveScreen() {
   if (channels.length === 0) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="tv-outline"
           title="No channels yet"
           body="Add an M3U playlist from your TV provider, or install an addon with TV channels or live sports.">
           <Button label="Add a playlist or addon" onPress={() => router.push('/addons')} />

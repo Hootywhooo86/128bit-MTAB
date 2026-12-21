@@ -732,7 +732,7 @@ export default function WatchScreen() {
     [],
   );
 
-  if (!item) return <EmptyState title="Nothing to play" />;
+  if (!item) return <EmptyState icon="play" title="Nothing to play" />;
 
   const duration = safeDuration(player);
   const nearEnd =

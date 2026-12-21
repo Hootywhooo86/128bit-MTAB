@@ -96,7 +96,7 @@ export default function BookScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: '' }} />
         {error ? (
-          <EmptyState title="Couldn't load this book" body={error} />
+          <EmptyState icon="information-circle" title="Couldn't load this book" body={error} />
         ) : (
           <PixelSpinner size="small" color={Colors.accent} />
         )}

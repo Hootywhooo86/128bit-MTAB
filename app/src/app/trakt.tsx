@@ -195,7 +195,7 @@ export default function TraktScreen() {
 
   if (!connected) {
     return (
-      <EmptyState title="Connect Trakt" body="Sign in to Trakt in Settings → Tracking to see your library here.">
+      <EmptyState icon="link" title="Connect Trakt" body="Sign in to Trakt in Settings → Tracking to see your library here.">
         <Button label="Open Tracking" onPress={() => router.push('/settings/tracking')} />
       </EmptyState>
     );

@@ -165,7 +165,7 @@ export default function TitleScreen() {
       <View style={styles.center}>
         <Stack.Screen options={heroHeader} />
         {error ? (
-          <EmptyState title="Couldn’t load this title" body={error} />
+          <EmptyState icon="information-circle" title="Couldn’t load this title" body={error} />
         ) : (
           <PixelLoading />
         )}
