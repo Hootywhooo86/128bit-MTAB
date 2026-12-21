@@ -1,8 +1,17 @@
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-index 992239b..ce74871 100644
+index 992239b..33ecb2b 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/AudioModule.kt
-@@ -80,9 +80,14 @@ class AudioModule : Module() {
+@@ -10,6 +10,8 @@ import android.media.AudioFocusRequest
+ import android.media.AudioManager
+ import android.net.Uri
+ import android.os.Build
++import android.os.Handler
++import android.os.Looper
+ import android.util.Log
+ import androidx.core.content.ContextCompat
+ import androidx.core.net.toUri
+@@ -80,36 +82,37 @@ class AudioModule : Module() {
    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
      appContext.mainQueue.launch {
        when (focusChange) {
@@ -13,12 +22,19 @@ index 992239b..ce74871 100644
 -          allPlayables.forEach { it.pause() }
 +          allPlayables.forEach { playable ->
 +            playable.isPaused = false
-+            if (playable.isPlaying) playable.pause()
++            if (wantsToPlay(playable)) playable.pause()
 +          }
          }
  
          AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
-@@ -95,21 +100,16 @@ class AudioModule : Module() {
+           focusAcquired = false
+           allPlayables.forEach { playable ->
+-            if (playable.isPlaying) {
++            if (wantsToPlay(playable)) {
+               playable.isPaused = true
++              pausedForInterruptionAt = System.currentTimeMillis()
+               playable.pause()
+             }
            }
          }
  
@@ -49,7 +65,22 @@ index 992239b..ce74871 100644
            }
          }
  
-@@ -132,6 +132,48 @@ class AudioModule : Module() {
+@@ -120,11 +123,13 @@ class AudioModule : Module() {
+             return@launch
+           }
+ 
++          // 128bitPlay: plays on only after a short interruption (not hours later).
++          val resumeOk = interruptionFresh()
+           allPlayables.forEach { playable ->
+             playable.setVolume(playable.previousVolume)
+             if (playable.isPaused) {
+               playable.isPaused = false
+-              playable.play()
++              if (resumeOk) playable.play()
+             }
+           }
+         }
+@@ -132,8 +137,111 @@ class AudioModule : Module() {
      }
    }
  
@@ -63,11 +94,60 @@ index 992239b..ce74871 100644
 +
 +  // Paused for a call: plays on by itself once the call is over.
 +  private fun pauseForCall() {
++    callEndHandler.removeCallbacksAndMessages(null)
 +    allPlayables.forEach { playable ->
-+      if (playable.isPlaying) {
++      if (wantsToPlay(playable)) {
 +        playable.isPaused = true
++        pausedForInterruptionAt = System.currentTimeMillis()
 +        playable.pause()
 +      }
++    }
++  }
++
++  // 128bitPlay: when the "resume after the interruption" mark was set. Past 10 minutes the
++  // book stays paused (a call that ended long ago, or a stray mode change much later).
++  private var pausedForInterruptionAt = 0L
++  private val callEndHandler = Handler(Looper.getMainLooper())
++
++  private fun interruptionFresh(): Boolean =
++    System.currentTimeMillis() - pausedForInterruptionAt < 10 * 60_000L
++
++  // 128bitPlay: playing, or meant to be playing (buffering after a seek, a stall, a new chapter).
++  // isPlaying is false while buffering, so it can't decide pause / audio focus on its own.
++  private fun wantsToPlay(playable: Playable): Boolean {
++    return try {
++      val p = playable.player
++      p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE
++    } catch (e: Exception) {
++      false
++    }
++  }
++
++  // 128bitPlay: focus follows what you want, not every buffering moment. Keep it while the book is
++  // meant to play; take it (back) whenever playback really starts, however it was started
++  // (lock screen, headset, car, notification).
++  private fun onPlayableStateChange(isPlaying: Boolean) {
++    try {
++      if (isPlaying) {
++        if (!focusAcquired) requestAudioFocus()
++      } else if (shouldReleaseFocus()) {
++        releaseAudioFocus()
++      }
++    } catch (e: Exception) {
++      Log.e(TAG, "Audio focus update failed", e)
++    }
++  }
++
++  // 128bitPlay: a duck (30%) that never got its AUDIOFOCUS_GAIN (focus was released and asked for
++  // again) would otherwise stay quiet for good.
++  private fun restoreVolumes() {
++    try {
++      if (Looper.myLooper() != Looper.getMainLooper()) return
++      allPlayables.forEach { playable ->
++        if (!playable.isMuted) playable.player.volume = playable.previousVolume
++      }
++    } catch (e: Exception) {
++      Log.e(TAG, "Restoring volume failed", e)
 +    }
 +  }
 +
@@ -81,13 +161,25 @@ index 992239b..ce74871 100644
 +        if (inCall()) {
 +          pauseForCall()
 +        } else if (audioManager.mode == AudioManager.MODE_NORMAL && allPlayables.any { it.isPaused }) {
-+          requestAudioFocus()
-+          allPlayables.forEach { playable ->
-+            if (playable.isPaused) {
-+              playable.isPaused = false
-+              playable.play()
++          // 128bitPlay: app calls flick RINGTONE -> NORMAL -> IN_COMMUNICATION: wait until the
++          // phone has really settled back to normal before playing on, and only with audio focus.
++          callEndHandler.removeCallbacksAndMessages(null)
++          callEndHandler.postDelayed({
++            try {
++              if (!inCall() && audioManager.mode == AudioManager.MODE_NORMAL) {
++                val resumeOk = interruptionFresh()
++                if (resumeOk) requestAudioFocus()
++                allPlayables.forEach { playable ->
++                  if (playable.isPaused) {
++                    playable.isPaused = false
++                    if (resumeOk && focusAcquired) playable.play()
++                  }
++                }
++              }
++            } catch (e: Exception) {
++              Log.e(TAG, "Resuming after a call failed", e)
 +            }
-+          }
++          }, 1500L)
 +        }
 +      }
 +    }
@@ -96,9 +188,12 @@ index 992239b..ce74871 100644
 +  }
 +
    private fun shouldReleaseFocus(): Boolean {
-     return allPlayables.none { it.isPlaying }
+-    return allPlayables.none { it.isPlaying }
++    return allPlayables.none { wantsToPlay(it) }
    }
-@@ -147,8 +189,9 @@ class AudioModule : Module() {
+ 
+   private fun shouldPlayInSilentMode(): Boolean {
+@@ -147,8 +255,9 @@ class AudioModule : Module() {
  
      val result = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
        val requestType = interruptionMode?.let {
@@ -109,7 +204,7 @@ index 992239b..ce74871 100644
          } else {
            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
          }
-@@ -169,7 +212,7 @@ class AudioModule : Module() {
+@@ -169,7 +278,7 @@ class AudioModule : Module() {
      } else {
        @Suppress("DEPRECATION")
        val requestType = if (interruptionMode == InterruptionMode.DO_NOT_MIX) {
@@ -118,7 +213,15 @@ index 992239b..ce74871 100644
        } else {
          AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK
        }
-@@ -206,6 +249,8 @@ class AudioModule : Module() {
+@@ -178,6 +287,7 @@ class AudioModule : Module() {
+ 
+     if (result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
+       focusAcquired = true
++      restoreVolumes()
+     } else {
+       Log.e(TAG, "Audio focus request failed with: $result")
+     }
+@@ -206,6 +316,8 @@ class AudioModule : Module() {
      OnCreate {
        audioManager = appContext.reactContext?.getSystemService(Context.AUDIO_SERVICE) as AudioManager
        context.registerReceiver(ringerModeReceiver, IntentFilter(AudioManager.RINGER_MODE_CHANGED_ACTION))
@@ -127,7 +230,7 @@ index 992239b..ce74871 100644
      }
  
      AsyncFunction("setAudioModeAsync") { mode: AudioMode ->
-@@ -333,6 +378,9 @@ class AudioModule : Module() {
+@@ -333,6 +445,9 @@ class AudioModule : Module() {
  
      OnDestroy {
        context.unregisterReceiver(ringerModeReceiver)
@@ -137,7 +240,33 @@ index 992239b..ce74871 100644
        GlobalScope.launch(Dispatchers.Main) {
          releaseAudioFocus()
          players.values.forEach {
-@@ -473,6 +521,8 @@ class AudioModule : Module() {
+@@ -363,9 +478,7 @@ class AudioModule : Module() {
+             bufferDurationMs
+           )
+           player.onPlaybackStateChange = { isPlaying ->
+-            if (!isPlaying && shouldReleaseFocus()) {
+-              releaseAudioFocus()
+-            }
++            onPlayableStateChange(isPlaying)
+           }
+           players[player.id] = player
+           player
+@@ -418,6 +531,14 @@ class AudioModule : Module() {
+         }
+       }
+ 
++      // 128bitPlay: playing or meant to be (true while buffering, when "playing" is false), so a
++      // pause pressed during buffering still pauses.
++      Property("playWhenReady") { player ->
++        runOnMain {
++          player.ref.playWhenReady
++        }
++      }
++
+       Property("paused") { player ->
+         runOnMain {
+           !player.ref.isPlaying
+@@ -473,6 +594,8 @@ class AudioModule : Module() {
            return@Function
          }
          runOnMain {
@@ -146,7 +275,7 @@ index 992239b..ce74871 100644
            if (!focusAcquired) {
              requestAudioFocus()
            }
-@@ -482,6 +532,7 @@ class AudioModule : Module() {
+@@ -482,6 +605,7 @@ class AudioModule : Module() {
  
        Function("pause") { player: AudioPlayer ->
          runOnMain {
@@ -154,7 +283,18 @@ index 992239b..ce74871 100644
            player.ref.pause()
          }
        }
-@@ -948,5 +999,9 @@ class AudioModule : Module() {
+@@ -685,9 +809,7 @@ class AudioModule : Module() {
+           }
+           playlist.loadInitialPlaylist()
+           playlist.onPlaybackStateChange = { isPlaying ->
+-            if (!isPlaying && shouldReleaseFocus()) {
+-              releaseAudioFocus()
+-            }
++            onPlayableStateChange(isPlaying)
+           }
+           playlists[playlist.id] = playlist
+           playlist
+@@ -948,5 +1070,9 @@ class AudioModule : Module() {
  
    companion object {
      val TAG: String = AudioModule::class.java.simpleName
@@ -316,10 +456,10 @@ index 0000000..f4aea63
 +  }
 +}
 diff --git a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-index 196a5d5..e8c8d7f 100644
+index 196a5d5..b74b532 100644
 --- a/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
 +++ b/node_modules/expo-audio/android/src/main/java/expo/modules/audio/service/AudioControlsService.kt
-@@ -74,9 +74,12 @@ class AudioControlsService : MediaSessionService() {
+@@ -74,17 +74,22 @@ class AudioControlsService : MediaSessionService() {
      }
  
      context.mainQueue.launch {
@@ -332,15 +472,18 @@ index 196a5d5..e8c8d7f 100644
              currentPlayerRef.play()
            }
          }
-@@ -85,6 +88,7 @@ class AudioControlsService : MediaSessionService() {
-           if (currentPlayerRef.isPlaying) {
+         ACTION_PAUSE -> currentPlayerRef.pause()
++        // 128bitPlay: buffering counts as playing (isPlaying is false then), so Pause still pauses.
+         ACTION_TOGGLE ->
+-          if (currentPlayerRef.isPlaying) {
++          if (wantsToPlay(currentPlayerRef)) {
              currentPlayerRef.pause()
            } else if (shouldPlayInSilentMode()) {
 +            expo.modules.audio.AudioModule.requestFocusForPlay?.invoke()
              currentPlayerRef.play()
            }
  
-@@ -117,9 +121,14 @@ class AudioControlsService : MediaSessionService() {
+@@ -117,9 +122,14 @@ class AudioControlsService : MediaSessionService() {
      }
    }
  
@@ -356,7 +499,7 @@ index 196a5d5..e8c8d7f 100644
        .setContentTitle("‎")
        .setCategory(NotificationCompat.CATEGORY_TRANSPORT)
        .setSilent(true)
-@@ -175,7 +184,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -175,7 +185,7 @@ class AudioControlsService : MediaSessionService() {
      val session = mediaSession ?: return null
  
      val builder = NotificationCompat.Builder(this, CHANNEL_ID)
@@ -365,7 +508,27 @@ index 196a5d5..e8c8d7f 100644
        // If the title is null or empty string android sets the notification to "<AppName> is running..." we want to keep the notification empty so we \u200E to keep the text empty.
        .setContentTitle(currentMetadata?.title ?: "\u200E")
        .setContentText(currentMetadata?.artist)
-@@ -240,10 +249,21 @@ class AudioControlsService : MediaSessionService() {
+@@ -204,15 +214,16 @@ class AudioControlsService : MediaSessionService() {
+         currentIndex++
+       }
+ 
++      val showPause = wantsToPlay(session.player)
+       builder.addAction(
+         NotificationCompat.Action(
+-          if (session.player.isPlaying) {
++          if (showPause) {
+             androidx.media3.session.R.drawable.media3_icon_pause
+           } else {
+             androidx.media3.session.R.drawable.media3_icon_play
+           },
+-          if (session.player.isPlaying) "Pause" else "Play",
+-          buildActionPendingIntent(if (session.player.isPlaying) ACTION_PAUSE else ACTION_PLAY)
++          if (showPause) "Pause" else "Play",
++          buildActionPendingIntent(if (showPause) ACTION_PAUSE else ACTION_PLAY)
+         )
+       )
+       compactViewIndices.add(currentIndex)
+@@ -240,10 +251,21 @@ class AudioControlsService : MediaSessionService() {
      val session = mediaSession ?: return
      val mediaButtons = mutableListOf<CommandButton>()
  
@@ -388,7 +551,7 @@ index 196a5d5..e8c8d7f 100644
            .setDisplayName("Seek Backward")
            .setEnabled(true)
            .setSessionCommand(SessionCommand(ACTION_SEEK_BACKWARD, Bundle.EMPTY))
-@@ -265,7 +285,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -265,7 +287,7 @@ class AudioControlsService : MediaSessionService() {
      // Add seek forward button if enabled
      if (currentOptions?.showSeekForward == true) {
        mediaButtons.add(
@@ -397,7 +560,7 @@ index 196a5d5..e8c8d7f 100644
            .setDisplayName("Seek Forward")
            .setEnabled(true)
            .setSessionCommand(SessionCommand(ACTION_SEEK_FORWARD, Bundle.EMPTY))
-@@ -274,6 +294,17 @@ class AudioControlsService : MediaSessionService() {
+@@ -274,6 +296,17 @@ class AudioControlsService : MediaSessionService() {
        )
      }
  
@@ -415,7 +578,56 @@ index 196a5d5..e8c8d7f 100644
      session.setCustomLayout(mediaButtons)
      session.setMediaButtonPreferences(mediaButtons)
    }
-@@ -350,6 +381,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -322,12 +355,28 @@ class AudioControlsService : MediaSessionService() {
+ 
+   private fun resolveSessionPlayer(player: AudioPlayer, options: AudioLockScreenOptions?): Player {
+     val isLive = options?.isLiveStream ?: player.isLive
+-    if (!isLive) {
+-      return player.ref
+-    }
+-
++    // 128bitPlay: Play / Pause from a headset, car or the system media controls: take audio focus
++    // first and forget any "resume after the call", like the app's own buttons.
+     return object : ForwardingPlayer(player.ref) {
++      override fun play() {
++        try {
++          player.isPaused = false
++          expo.modules.audio.AudioModule.requestFocusForPlay?.invoke()
++        } catch (e: Exception) {
++          // Play anyway.
++        }
++        super.play()
++      }
++
++      override fun pause() {
++        player.isPaused = false
++        super.pause()
++      }
++
+       override fun getAvailableCommands(): Player.Commands {
++        if (!isLive) {
++          return super.getAvailableCommands()
++        }
+         return super.getAvailableCommands().buildUpon()
+           .remove(Player.COMMAND_SEEK_IN_CURRENT_MEDIA_ITEM)
+           .build()
+@@ -335,6 +384,15 @@ class AudioControlsService : MediaSessionService() {
+     }
+   }
+ 
++  // 128bitPlay: playing, or meant to be (buffering counts: isPlaying is false then).
++  private fun wantsToPlay(p: Player): Boolean {
++    return try {
++      p.playWhenReady && p.playbackState != Player.STATE_ENDED && p.playbackState != Player.STATE_IDLE
++    } catch (e: Exception) {
++      false
++    }
++  }
++
+   private fun setActivePlayerInternal(
+     player: AudioPlayer?,
+     metadata: Metadata? = null,
+@@ -350,6 +408,7 @@ class AudioControlsService : MediaSessionService() {
      hideNotification()
  
      currentPlayer = player
@@ -423,7 +635,7 @@ index 196a5d5..e8c8d7f 100644
      currentMetadata = metadata
      currentOptions = options
  
-@@ -414,6 +446,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -414,6 +473,7 @@ class AudioControlsService : MediaSessionService() {
      currentPlayer?.isActiveForLockScreen = false
      removePlayerListener()
      currentPlayer = null
@@ -431,7 +643,7 @@ index 196a5d5..e8c8d7f 100644
      currentMetadata = null
      mediaSession?.release()
      mediaSession = null
-@@ -463,7 +496,9 @@ class AudioControlsService : MediaSessionService() {
+@@ -463,7 +523,9 @@ class AudioControlsService : MediaSessionService() {
          sessionMetadataPlayer = sessionPlayer
  
          updateSessionCustomLayout(player.ref.isPlaying)
@@ -442,7 +654,7 @@ index 196a5d5..e8c8d7f 100644
        }
  
        // Reload artwork if metadata has changed
-@@ -520,6 +555,7 @@ class AudioControlsService : MediaSessionService() {
+@@ -520,6 +582,7 @@ class AudioControlsService : MediaSessionService() {
      mediaSession = null
      sessionMetadataPlayer = null
      currentPlayer = null
@@ -450,7 +662,7 @@ index 196a5d5..e8c8d7f 100644
      currentMetadata = null
      currentOptions = null
      currentArtwork = null
-@@ -559,6 +595,13 @@ class AudioControlsService : MediaSessionService() {
+@@ -559,6 +622,13 @@ class AudioControlsService : MediaSessionService() {
      const val ACTION_SEEK_FORWARD = "expo.modules.audio.action.SEEK_FORWARD"
      const val ACTION_SEEK_BACKWARD = "expo.modules.audio.action.SEEK_BACKWARD"
  

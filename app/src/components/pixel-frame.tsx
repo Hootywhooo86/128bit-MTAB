@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState, type ReactNode } from 'react';
-import { Animated, Easing, View } from 'react-native';
+import { AppState, Animated, Easing, View } from 'react-native';
 
 import { useColors } from '@/constants/theme';
 import { onAudioLevels } from '@/lib/player';
@@ -27,10 +27,18 @@ export function PixelFrame({ children, playing }: { children: ReactNode; playing
   const dark = mix(Colors.accent, '#000000', 0.55);
   const bg = Colors.background;
 
+  // In the background nobody sees the frame: no animation, no sound sampling (battery).
+  const [foreground, setForeground] = useState(() => AppState.currentState !== 'background');
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => setForeground(s !== 'background'));
+    return () => sub.remove();
+  }, []);
+  const live = playing && foreground;
+
   // One looping driver for the whole frame keeps the animation cheap.
   const [beat] = useState(() => new Animated.Value(0));
   useEffect(() => {
-    if (!playing) {
+    if (!live) {
       beat.stopAnimation();
       beat.setValue(0);
       return;
@@ -40,19 +48,19 @@ export function PixelFrame({ children, playing }: { children: ReactNode; playing
     );
     loop.start();
     return () => loop.stop();
-  }, [playing, beat]);
+  }, [live, beat]);
 
   // The real sound: each bar follows one frequency band. Plain state at the ~12/s the
   // player sends: cheap enough that taps (like the back button) never wait behind it.
   const [levels, setLevels] = useState<number[] | null>(null);
   useEffect(() => {
-    if (!playing) return;
+    if (!live) return;
     const off = onAudioLevels((l) => l.length >= BARS && setLevels(l.slice(0, BARS)));
     return () => {
       off();
       setLevels(null);
     };
-  }, [playing]);
+  }, [live]);
 
   // Each bar gets its own bouncy pattern from the shared beat.
   const fake = useMemo(

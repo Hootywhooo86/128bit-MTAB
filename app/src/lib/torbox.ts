@@ -43,7 +43,19 @@ type Envelope<T> = {
   data: T;
 };
 
-export class TorboxError extends Error {}
+export class TorboxError extends Error {
+  /** Worth trying again (a timeout, a dropped connection, TorBox busy) rather than a real "no". */
+  transient = false;
+}
+
+/** How long a TorBox call may take before it counts as failed (a stalled connection otherwise hangs forever). */
+const CALL_TIMEOUT_MS = 30_000;
+
+function transientError(message: string) {
+  const e = new TorboxError(message);
+  e.transient = true;
+  return e;
+}
 
 async function requireKey(): Promise<string> {
   const key = await getTorboxKey();
@@ -51,20 +63,35 @@ async function requireKey(): Promise<string> {
   return key;
 }
 
-async function call<T>(path: string, init: RequestInit = {}, key?: string): Promise<T> {
+async function call<T>(path: string, init: RequestInit = {}, key?: string, timeoutMs = CALL_TIMEOUT_MS): Promise<T> {
   const apiKey = key ?? (await requireKey());
-  const res = await fetch(`${BASE}${path}`, {
-    ...init,
-    headers: { Authorization: `Bearer ${apiKey}`, ...(init.headers ?? {}) },
-  });
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  let res: Response;
   let body: Envelope<T> | undefined;
   try {
-    body = (await res.json()) as Envelope<T>;
-  } catch {
-    // fall through to the status check below
+    try {
+      res = await fetch(`${BASE}${path}`, {
+        ...init,
+        signal: init.signal ?? ctrl.signal,
+        headers: { Authorization: `Bearer ${apiKey}`, ...(init.headers ?? {}) },
+      });
+    } catch (e) {
+      if (ctrl.signal.aborted) throw transientError('TorBox took too long to answer. Try again.');
+      throw transientError(e instanceof Error ? e.message : String(e));
+    }
+    try {
+      body = (await res.json()) as Envelope<T>;
+    } catch {
+      // fall through to the status check below
+    }
+  } finally {
+    clearTimeout(timer);
   }
   if (!res.ok || !body?.success) {
-    throw new TorboxError(body?.detail || body?.error || `TorBox request failed (${res.status})`);
+    const err = new TorboxError(body?.detail || body?.error || `TorBox request failed (${res.status})`);
+    err.transient = res.status >= 500 || res.status === 429;
+    throw err;
   }
   return body.data;
 }
@@ -239,5 +266,14 @@ export async function requestLink(
       ? `token=${key}&torrent_id=${itemId}&file_id=${fileId}`
       : `token=${key}&web_id=${itemId}&file_id=${fileId}`;
   const path = kind === 'torrent' ? '/torrents/requestdl' : '/webdl/requestdl';
-  return call<string>(`${path}?${qs}`, {}, key);
+  // Playback waits on this: a short timeout, and one more try after a dropped connection or a
+  // busy moment at TorBox (a fresh link is what gets a stalled book going again).
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await call<string>(`${path}?${qs}`, {}, key, 15_000);
+    } catch (e) {
+      if (attempt >= 1 || !(e instanceof TorboxError) || !e.transient) throw e;
+      await new Promise((r) => setTimeout(r, 1500));
+    }
+  }
 }

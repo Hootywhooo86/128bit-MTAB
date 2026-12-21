@@ -15,6 +15,8 @@ type Native = {
   addListener(event: 'widgetAction', fn: (e: { action: WidgetAction }) => void): { remove(): void };
   /** Tells the widget the tap arrived (or it opens the app instead). Missing in older builds. */
   ack?(): void;
+  /** Whether a direct play/pause from the widget can work (else the app handles the tap). Missing in older builds. */
+  setReady?(ready: boolean): void;
 };
 
 const widget = requireOptionalNativeModule<Native>('PlayWidget');
@@ -39,10 +41,26 @@ export async function updateWidget(w: { key: string; title: string; subtitle?: s
   }
 }
 
-export function onWidgetAction(fn: (action: WidgetAction) => void) {
+let lastReady: boolean | null = null;
+
+/** Tells the widget whether the player can take its play/pause directly (not idle, failed or ended). */
+export function setWidgetPlayerReady(ready: boolean) {
+  if (!widget || ready === lastReady) return;
+  lastReady = ready;
+  try {
+    widget.setReady?.(ready);
+  } catch {
+    // Older build: the widget plays/pauses directly as before.
+  }
+}
+
+export function onWidgetAction(fn: (action: WidgetAction) => void | Promise<void>) {
   const sub = widget?.addListener('widgetAction', (e) => {
     widget?.ack?.();
-    fn(e.action);
+    // The handler is async (it may load a book): a failure must not become an unhandled rejection.
+    Promise.resolve()
+      .then(() => fn(e.action))
+      .catch(() => {});
   });
   return () => sub?.remove();
 }

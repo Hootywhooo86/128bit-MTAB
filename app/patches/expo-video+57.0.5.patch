@@ -25,10 +25,10 @@ index 45d3d7b..9b4fd41 100644
        videoPlayer?.hasBeenDisconnectedFromVideoView() // The video player is disconnected. We are only using the ExoPlayer it contained
      }
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
-index 71b8501..c1c70f4 100644
+index 71b8501..56353a2 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoModule.kt
-@@ -220,6 +220,13 @@ class VideoModule : Module() {
+@@ -220,6 +220,22 @@ class VideoModule : Module() {
            ref.staysActiveInBackground = staysActive
          }
  
@@ -37,16 +37,25 @@ index 71b8501..c1c70f4 100644
 +        .get { ref: VideoPlayer -> ref.nextAvailable }
 +        .set { ref: VideoPlayer, available: Boolean ->
 +          ref.nextAvailable = available
++          // The controls only look at "next" again on a player event: redraw them now. (This app
++          // never asks for linear playback, so the next button is always meant to be shown.)
++          appContext.mainQueue.launch {
++            try {
++              ref.currentVideoView?.playerView?.setShowNextButton(true)
++            } catch (_: Exception) {
++              // The view is gone: nothing to redraw.
++            }
++          }
 +        }
 +
        Property("loop")
          .get { ref: VideoPlayer ->
            runBlocking(appContext.mainQueue.coroutineContext) {
 diff --git a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
-index 58c8b10..5fa6b77 100644
+index 58c8b10..af1c781 100644
 --- a/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
 +++ b/node_modules/expo-video/android/src/main/java/expo/modules/video/VideoView.kt
-@@ -206,6 +206,49 @@ open class VideoView(context: Context, appContext: AppContext, useTextureView: B
+@@ -206,6 +206,63 @@ open class VideoView(context: Context, appContext: AppContext, useTextureView: B
      )
  
      reactNativeEventDispatcher = UIManagerHelper.getEventDispatcher(appContext.reactContext as ReactContext, id)
@@ -78,15 +87,29 @@ index 58c8b10..5fa6b77 100644
 +        // expo-video's PiP helper can hold an older screen of the app (it's set up when the app
 +        // starts, sometimes before there is one), and then the call above does nothing. If the
 +        // video isn't on its way into the small window by now, ask this screen directly.
++        // (800 ms: the normal way can take a moment to start on slower phones.)
 +        postDelayed({
 +          try {
 +            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && !currentActivity.isInPictureInPictureMode) {
-+              currentActivity.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
++              // The video's own shape, so the window isn't a letterboxed default rectangle.
++              val ratio = try {
++                calculateCurrentPipAspectRatio()
++              } catch (_: Exception) {
++                null
++              }
++              try {
++                val builder = android.app.PictureInPictureParams.Builder()
++                if (ratio != null) builder.setAspectRatio(ratio)
++                currentActivity.enterPictureInPictureMode(builder.build())
++              } catch (_: IllegalArgumentException) {
++                // A shape Android refuses (too wide or tall): the default one.
++                currentActivity.enterPictureInPictureMode(android.app.PictureInPictureParams.Builder().build())
++              }
 +            }
 +          } catch (_: Exception) {
 +            // Not allowed here: nothing else to do.
 +          }
-+        }, 500)
++        }, 800)
 +      }
 +      val at = fullscreen?.let { bar.indexOfChild(it) }?.takeIf { it >= 0 } ?: bar.childCount
 +      bar.addView(button, at, params)

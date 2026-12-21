@@ -20,7 +20,10 @@ class WidgetActionActivity : Activity() {
     // Play/pause goes straight to the player, without waiting on the rest of the app: pause
     // always, play when the stream link is still fresh (after a long pause the app fetches a
     // new one, below).
+    // A player with nothing playable (an error, the end of the book) would swallow the tap: the
+    // app handles those (it reloads the chapter with a fresh link).
     if (action == PlayWidget.ACTION_TOGGLE && module != null && PlayWidgetModule.bookLoaded &&
+      PlayWidgetModule.playerReady &&
       (PlayWidgetModule.bookPlaying || System.currentTimeMillis() - PlayWidgetModule.pausedAt < FRESH_MS)
     ) {
       try {
