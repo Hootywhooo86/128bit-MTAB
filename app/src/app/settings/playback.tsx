@@ -206,7 +206,8 @@ function BatteryRow() {
   );
 }
 
-const NOTIFY = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+// Not there on web (the Windows app): reading it at load used to crash the whole app.
+const NOTIFY = PermissionsAndroid?.PERMISSIONS?.POST_NOTIFICATIONS;
 const needsNotifyPermission = Platform.OS === 'android' && Number(Platform.Version) >= 33;
 
 /** Player notification and lock-screen controls need notification permission on Android 13+. */
