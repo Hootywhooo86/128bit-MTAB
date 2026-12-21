@@ -82,8 +82,8 @@ export default function TabLayout() {
   const comicsComing = useComicsComing();
   return (
     <Tabs
-      // Phones open on Audiobooks; the TV and Windows apps (no audiobooks) on Shows.
-      initialRouteName={HAS_BOOKS ? 'audiobooks' : 'shows'}
+      // Phones (and Windows) open on Today; the TV app on Shows.
+      initialRouteName={IS_TV ? 'shows' : 'home'}
       tabBar={(props) =>
         // No audiobooks on the TV or Windows app: no audiobook mini player.
         !HAS_BOOKS ? (
@@ -144,6 +144,10 @@ export default function TabLayout() {
         headerRight: () => <HeaderButtons />,
       }}>
       <Tabs.Screen
+        name="home"
+        options={{ title: 'Today', href: IS_TV ? null : undefined, tabBarIcon: icon('home-outline') }}
+      />
+      <Tabs.Screen
         name="audiobooks"
         options={{
           title: 'Audiobooks',
@@ -153,7 +157,7 @@ export default function TabLayout() {
           tabBarIcon: icon('headset-outline'),
         }}
       />
-      {/* "/" just sends you to Audiobooks; it has no tab of its own. */}
+      {/* "/" just sends you to Today (Shows on TV); it has no tab of its own. */}
       <Tabs.Screen name="index" options={{ href: null }} />
       <Tabs.Screen name="shows" options={{ title: 'Shows', tabBarIcon: icon('tv-outline') }} />
       <Tabs.Screen name="movies" options={{ title: 'Movies', tabBarIcon: icon('film-outline') }} />
