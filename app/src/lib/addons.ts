@@ -88,6 +88,27 @@ async function getJson<T>(url: string): Promise<T> {
 const FRESH_MS = 30 * 60_000;
 const KEEP_MS = 7 * 24 * 60 * 60_000;
 const memory = new Map<string, { at: number; data: unknown }>();
+/** Answers kept in memory: the most recently used ones (the saved copies keep the rest). */
+const MEMORY_MAX = 200;
+
+function remember(url: string, entry: { at: number; data: unknown }) {
+  memory.delete(url); // re-added at the end: the newest
+  memory.set(url, entry);
+  while (memory.size > MEMORY_MAX) memory.delete(memory.keys().next().value!);
+}
+
+/**
+ * An empty answer (no metas, a meta request without the meta, `{}`) is often an addon
+ * having a bad moment: it isn't kept, so the next look asks again instead of showing
+ * nothing for a week.
+ */
+function worthKeeping(url: string, data: unknown) {
+  if (!data || typeof data !== 'object') return false;
+  const d = data as Record<string, unknown>;
+  if (/\/meta\//.test(url)) return !!d.meta;
+  for (const list of ['metas', 'books'] as const) if (list in d) return Array.isArray(d[list]) && d[list].length > 0;
+  return Object.keys(d).length > 0;
+}
 const refreshing = new Set<string>();
 
 /** Requests already on their way: rows asking for the same URL share one. */
@@ -111,7 +132,10 @@ const webStore = () => (Platform.OS === 'web' && typeof localStorage !== 'undefi
 
 function readCache(url: string): { at: number; data: unknown } | null {
   const hit = memory.get(url);
-  if (hit) return hit;
+  if (hit) {
+    remember(url, hit);
+    return hit;
+  }
   try {
     let text: string | null;
     if (Platform.OS === 'web') {
@@ -123,7 +147,7 @@ function readCache(url: string): { at: number; data: unknown } | null {
     if (!text) return null;
     const saved = JSON.parse(text) as { url: string; at: number; data: unknown };
     if (saved.url !== url) return null;
-    memory.set(url, saved);
+    remember(url, saved);
     return saved;
   } catch {
     return null;
@@ -131,8 +155,9 @@ function readCache(url: string): { at: number; data: unknown } | null {
 }
 
 function writeCache(url: string, data: unknown) {
+  if (!worthKeeping(url, data)) return;
   const entry = { at: Date.now(), data };
-  memory.set(url, entry);
+  remember(url, entry);
   try {
     const text = JSON.stringify({ url, ...entry });
     if (Platform.OS === 'web') writeWeb(WEB_PREFIX + urlHash(url), text);
@@ -201,20 +226,22 @@ async function cachedJson<T>(url: string): Promise<T> {
 }
 
 function validateManifest(m: Partial<Manifest>): Manifest {
-  if (!m.id || !m.name || !m.version) throw new Error('Manifest is missing id, name or version');
+  if (!m || typeof m !== 'object' || !m.id || !m.name || !m.version) throw new Error('Manifest is missing id, name or version');
+  // A broken manifest (resources or catalogs that aren't lists) would crash every screen later.
+  const resources = (Array.isArray(m.resources) ? m.resources : []).filter((r) => typeof r === 'string' || (r && typeof r === 'object'));
   // Some addons (StremThru…) list their types only per resource and leave `types` empty.
   const types = [
     ...new Set([
       ...(Array.isArray(m.types) ? m.types : []),
-      ...(m.resources ?? []).flatMap((r) => (typeof r === 'object' && r.types) || []),
+      ...resources.flatMap((r) => (r && typeof r === 'object' && Array.isArray(r.types) ? r.types : [])),
     ]),
   ];
   // Unknown types are kept: the user picks where the addon goes (needsPlace / setAddonPlace).
   return {
     ...m,
     types,
-    resources: m.resources ?? (types.includes('audiobook') ? ['catalog', 'book'] : []),
-    catalogs: m.catalogs ?? [],
+    resources: Array.isArray(m.resources) ? resources : types.includes('audiobook') ? ['catalog', 'book'] : [],
+    catalogs: Array.isArray(m.catalogs) ? m.catalogs.filter((c) => c && typeof c === 'object') : [],
   } as Manifest;
 }
 
@@ -415,7 +442,7 @@ async function fetchOne(addon: InstalledAddon, type: string, id: string): Promis
     });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}`);
     const data = (await res.json()) as { streams?: Stream[] };
-    return { addon, streams: data.streams ?? [] };
+    return { addon, streams: Array.isArray(data?.streams) ? data.streams : [] };
   } catch (e) {
     return {
       addon,

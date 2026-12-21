@@ -24,13 +24,14 @@ import {
   type TrackerRef,
 } from '@/lib/tracker';
 
-/** "Today", "Tomorrow", "Fri", or "Mon, Dec 1" further out. */
+/** "Today", "Tomorrow", "Fri", or "Mon, Dec 1" further out; "Earlier" for days gone by. */
 export function dayLabel(day: string) {
   const d = new Date(`${day}T12:00:00`);
   const today = new Date();
   today.setHours(12, 0, 0, 0);
   const days = Math.round((d.getTime() - today.getTime()) / 86_400_000);
-  if (days <= 0) return 'Today';
+  if (days < 0) return 'Earlier';
+  if (days === 0) return 'Today';
   if (days === 1) return 'Tomorrow';
   if (days < 7) return d.toLocaleDateString(undefined, { weekday: 'long' });
   return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
@@ -39,8 +40,12 @@ export function dayLabel(day: string) {
 /** Opens what a calendar entry is for. */
 async function openEntry(item?: TrackerItem | null) {
   if (!item) return;
-  const [row] = await asRowItems([item]);
-  if (row) router.push({ pathname: '/title', params: { type: row.openType, id: row.id } });
+  try {
+    const [row] = await asRowItems([item]);
+    if (row) router.push({ pathname: '/title', params: { type: row.openType, id: row.id } });
+  } catch {
+    // Couldn't look it up (offline): the tap does nothing rather than crash.
+  }
 }
 
 /** Calendar entries for one tab's kind ('show' or 'anime'); everything when kind is omitted. */
@@ -51,14 +56,14 @@ export function useCalendar(days: number, kind?: 'show' | 'anime') {
     useCallback(() => {
       let cancelled = false;
       (async () => {
-        if (!(await trackerSignedIn())) {
-          if (!cancelled) {
-            setProblem('Sign in to your 128bit account (Settings → Account) to see your calendar.');
-            setEntries([]);
-          }
-          return;
-        }
         try {
+          if (!(await trackerSignedIn())) {
+            if (!cancelled) {
+              setProblem('Sign in to your 128bit account (Settings → Account) to see your calendar.');
+              setEntries([]);
+            }
+            return;
+          }
           // Never sit on "Loading…": give up after 15 s and say so.
           const all = await Promise.race([
             getTrackerCalendar(days),
@@ -187,9 +192,11 @@ export function CalendarButton({ item }: { item: TrackerRef }) {
     let cancelled = false;
     (async () => {
       if (!(await trackerSignedIn())) return !cancelled && setState('hidden');
-      const found = await findInTracker(await withAnimeType(item)).catch(() => null);
+      const found = await withAnimeType(item)
+        .then(findInTracker)
+        .catch(() => null);
       if (!cancelled) setState(found && (found.status === 'planned' || found.status === 'active') ? 'on' : 'off');
-    })();
+    })().catch(() => !cancelled && setState('hidden'));
     return () => {
       cancelled = true;
     };
@@ -204,7 +211,9 @@ export function CalendarButton({ item }: { item: TrackerRef }) {
       disabled={on}
       onPress={async () => {
         setState('on');
-        await setTrackerWatchlist(await withAnimeType(item), true).catch(() => setState('off'));
+        await withAnimeType(item)
+          .then((ref) => setTrackerWatchlist(ref, true))
+          .catch(() => setState('off'));
       }}>
       <Ionicons name={on ? 'calendar' : 'calendar-outline'} size={18} color={on ? Colors.accent : Colors.text} />
       <Text style={[styles.calText, on && { color: Colors.accent }]}>{on ? 'On your calendar' : 'Add to calendar'}</Text>

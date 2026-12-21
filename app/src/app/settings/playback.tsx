@@ -206,7 +206,8 @@ function BatteryRow() {
   );
 }
 
-const NOTIFY = PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
+// Read only on Android: PermissionsAndroid isn't there on the web / Windows.
+const notifyPermission = () => PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS;
 const needsNotifyPermission = Platform.OS === 'android' && Number(Platform.Version) >= 33;
 
 /** Player notification and lock-screen controls need notification permission on Android 13+. */
@@ -214,7 +215,7 @@ function NotificationRow() {
   const [ok, setOk] = useState(true);
   useEffect(() => {
     if (!needsNotifyPermission) return;
-    const check = () => PermissionsAndroid.check(NOTIFY).then(setOk, () => {});
+    const check = () => PermissionsAndroid.check(notifyPermission()).then(setOk, () => {});
     check();
     const sub = AppState.addEventListener('change', (s) => s === 'active' && check());
     return () => sub.remove();
@@ -228,9 +229,9 @@ function NotificationRow() {
       value="Turn on"
       onPress={async () => {
         // Android stops asking after two "Don't allow"s: then open the app's settings instead.
-        const r = await PermissionsAndroid.request(NOTIFY);
+        const r = await PermissionsAndroid.request(notifyPermission()).catch(() => null);
         if (r === PermissionsAndroid.RESULTS.GRANTED) setOk(true);
-        else Linking.openSettings();
+        else Linking.openSettings().catch(() => {});
       }}
     />
   );

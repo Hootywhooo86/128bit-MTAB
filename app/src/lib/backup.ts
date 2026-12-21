@@ -5,15 +5,18 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { Directory, File } from 'expo-file-system';
-import { Platform } from 'react-native';
+import { DevSettings, Platform } from 'react-native';
 
-import { SYNCED_SECRETS } from './account';
+import { markAllChanged, SYNCED_SECRETS } from './account';
 import { notifyAddonsChanged, secureGet, secureSet } from './storage';
 
 type Backup = { app: '128bitPlay'; v: 1; at: string; data: Record<string, string>; secrets: Record<string, string> };
 
-/** Downloaded files themselves stay out (too big): only what the app remembers. */
-const SKIP = [/^128bit\.cache\./, /^128bit\.update\./];
+/**
+ * Downloaded files themselves stay out (too big): only what the app remembers. Account keys
+ * (sign-in, sync times) belong to this device, so a backup neither carries nor restores them.
+ */
+const SKIP = [/^128bit\.cache\./, /^128bit\.update\./, /^128bit\.account\./];
 
 async function collect(): Promise<Backup> {
   const keys = (await AsyncStorage.getAllKeys()).filter((k) => k.startsWith('128bit.') && !SKIP.some((r) => r.test(k)));
@@ -55,7 +58,23 @@ export async function restoreBackup(): Promise<number | null> {
       const input = document.createElement('input');
       input.type = 'file';
       input.accept = 'application/json,.json';
-      input.onchange = () => (input.files?.[0] ? input.files[0].text().then(resolve, () => resolve(null)) : resolve(null));
+      let done = false;
+      const finish = (v: string | null) => {
+        if (done) return;
+        done = true;
+        window.removeEventListener('focus', onFocus);
+        resolve(v);
+      };
+      // Closing the picker without a file: newer browsers fire 'cancel'; older ones only give
+      // the window its focus back (a moment before 'change' when a file was picked).
+      const onFocus = () => setTimeout(() => !input.files?.length && finish(null), 1000);
+      input.addEventListener('cancel', () => finish(null));
+      window.addEventListener('focus', onFocus);
+      input.onchange = () => {
+        const file = input.files?.[0];
+        if (!file) return finish(null);
+        file.text().then(finish, () => finish(null));
+      };
       input.click();
     });
     if (picked === null) return null;
@@ -72,8 +91,32 @@ export async function restoreBackup(): Promise<number | null> {
     throw new Error("That file isn't a 128bitPlay backup.");
   }
   if (backup?.app !== '128bitPlay' || !backup.data) throw new Error("That file isn't a 128bitPlay backup.");
-  await AsyncStorage.multiSet(Object.entries(backup.data));
-  for (const [k, v] of Object.entries(backup.secrets ?? {})) await secureSet(k, v);
+  const entries = Object.entries(backup.data).filter(
+    (e): e is [string, string] => typeof e[1] === 'string' && e[0].startsWith('128bit.') && !SKIP.some((r) => r.test(e[0])),
+  );
+  const secrets = Object.entries(backup.secrets ?? {}).filter((e): e is [string, string] => typeof e[1] === 'string');
+  await AsyncStorage.multiSet(entries);
+  for (const [k, v] of secrets) await secureSet(k, v);
+  // The restored copy is now the newest: sync sends it up rather than pulling the account's
+  // older copy back over it.
+  await markAllChanged();
   notifyAddonsChanged();
-  return Object.keys(backup.data).length + Object.keys(backup.secrets ?? {}).length;
+  return entries.length + secrets.length;
+}
+
+/**
+ * Starts the app again so every screen reads the restored data (and nothing still in memory
+ * writes the old data back). False where that isn't possible (release builds on a phone or
+ * TV): the user closes and reopens the app.
+ */
+export function reloadApp(): boolean {
+  if (Platform.OS === 'web') {
+    window.location.reload();
+    return true;
+  }
+  if (__DEV__) {
+    DevSettings.reload();
+    return true;
+  }
+  return false;
 }

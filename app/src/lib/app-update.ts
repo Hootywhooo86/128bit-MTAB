@@ -62,21 +62,34 @@ export async function checkForUpdate(): Promise<UpdateCheck> {
   };
 }
 
+/** The one download running now: the banner and About → Updates share it. */
+let installing: Promise<void> | null = null;
+const progressListeners = new Set<(fraction: number) => void>();
+
 /**
  * Downloads the update and opens Android's installer on it (it installs over this app and
- * keeps everything). Windows and the web get the download link instead.
+ * keeps everything). Windows and the web get the download link instead, and a release
+ * without an APK for this device opens its GitHub page.
  */
-export async function installUpdate(url: string, onProgress?: (fraction: number) => void) {
-  if (Platform.OS !== 'android') {
-    await Linking.openURL(url);
-    return;
-  }
+export function installUpdate(update: { apkUrl?: string; pageUrl: string }, onProgress?: (fraction: number) => void): Promise<void> {
+  if (Platform.OS !== 'android' || !update.apkUrl) return Linking.openURL(update.apkUrl ?? update.pageUrl);
+  if (onProgress) progressListeners.add(onProgress);
+  installing ??= downloadAndInstall(update.apkUrl).finally(() => {
+    installing = null;
+    progressListeners.clear();
+  });
+  return installing;
+}
+
+async function downloadAndInstall(url: string) {
   const dir = new Directory(Paths.cache, 'updates');
   if (dir.exists) dir.delete();
   dir.create();
   const file = new File(dir, decodeURIComponent(url.split('/').pop() || 'update.apk'));
   const task = new DownloadTask(url, file, {
-    onProgress: ({ bytesWritten, totalBytes }) => totalBytes > 0 && onProgress?.(bytesWritten / totalBytes),
+    onProgress: ({ bytesWritten, totalBytes }) => {
+      if (totalBytes > 0) progressListeners.forEach((l) => l(bytesWritten / totalBytes));
+    },
   });
   const apk = await task.downloadAsync();
   if (!apk) throw new Error('Download stopped');

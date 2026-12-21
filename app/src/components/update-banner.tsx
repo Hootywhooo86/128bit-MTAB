@@ -20,7 +20,7 @@ let lastCheck = 0;
 export function UpdateBanner() {
   const Colors = useColors();
   const styles = useStyles();
-  const [update, setUpdate] = useState<{ build: number; url: string } | null>(null);
+  const [update, setUpdate] = useState<{ build: number; apkUrl?: string; pageUrl: string } | null>(null);
   const [state, setState] = useState<{ progress?: number; error?: string } | null>(null);
 
   useEffect(() => {
@@ -32,7 +32,7 @@ export function UpdateBanner() {
         const r = await checkForUpdate();
         if (r.status !== 'available') return;
         if (Number(await AsyncStorage.getItem(DISMISSED_KEY)) >= r.build) return;
-        setUpdate({ build: r.build, url: r.apkUrl ?? r.pageUrl });
+        setUpdate({ build: r.build, apkUrl: r.apkUrl, pageUrl: r.pageUrl });
       })().catch(() => {});
     };
     check();
@@ -45,7 +45,7 @@ export function UpdateBanner() {
   const install = () => {
     if (state && !state.error) return;
     setState({ progress: 0 });
-    installUpdate(update.url, (progress) => setState({ progress }))
+    installUpdate(update, (progress) => setState({ progress }))
       .then(() => setState(null))
       .catch((e) => setState({ error: e instanceof Error ? e.message : String(e) }));
   };

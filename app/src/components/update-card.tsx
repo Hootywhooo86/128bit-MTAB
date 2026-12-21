@@ -15,11 +15,11 @@ export function UpdateCard() {
   const [token, setToken] = useState('');
   const [progress, setProgress] = useState<number | null>(null);
 
-  async function install(url: string) {
+  async function install(update: { apkUrl?: string; pageUrl: string }) {
     setError(null);
     setProgress(0);
     try {
-      await installUpdate(url, setProgress);
+      await installUpdate(update, setProgress);
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
     } finally {
@@ -56,7 +56,7 @@ export function UpdateCard() {
           <Button
             label={progress === null ? 'Download & install' : `Downloading… ${Math.round(progress * 100)}%`}
             loading={progress !== null}
-            onPress={() => install(result.apkUrl ?? result.pageUrl)}
+            onPress={() => install(result)}
           />
           <Text style={styles.small}>
             It downloads here, then Android asks to install it (the first time, allow 128bitPlay to

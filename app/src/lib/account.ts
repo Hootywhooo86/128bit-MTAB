@@ -28,6 +28,8 @@ const PROJECT_KEY = '128bit.account.project';
 const SESSION_KEY = '128bit.account.session';
 const TIMES_KEY = '128bit.account.times';
 const LAST_KEY = '128bit.account.last';
+/** Sections to upload on the next sync whatever the account has (set after a restore). */
+const DIRTY_KEY = '128bit.account.dirty';
 
 export type Project = { url: string; anonKey: string };
 
@@ -232,14 +234,14 @@ export async function finishProviderSignIn(code: string) {
 export async function deleteAccount() {
   await rpc('delete_my_account');
   await saveSession(null);
-  await AsyncStorage.multiRemove([TIMES_KEY, LAST_KEY]);
+  await AsyncStorage.multiRemove([TIMES_KEY, LAST_KEY, DIRTY_KEY]);
 }
 
 export async function signOut() {
   const s = await getSession();
   if (s) await auth('logout', {}, s.access_token).catch(() => {});
   await saveSession(null);
-  await AsyncStorage.multiRemove([TIMES_KEY, LAST_KEY]);
+  await AsyncStorage.multiRemove([TIMES_KEY, LAST_KEY, DIRTY_KEY]);
 }
 
 /** A valid access token, refreshed when it's about to run out. */
@@ -274,8 +276,18 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
   } catch {
     throw new Error('Couldn’t reach your Supabase project.');
   }
-  const text = await res.text();
-  const body = text ? JSON.parse(text) : null;
+  const text = await res.text().catch(() => '');
+  let body: { message?: string } | null = null;
+  try {
+    body = text ? JSON.parse(text) : null;
+  } catch {
+    // An HTML page (a proxy, a captive portal, a paused project) instead of Supabase's JSON.
+    throw new Error(
+      res.ok
+        ? 'Your Supabase project sent back something that isn’t JSON. Check the project URL.'
+        : `Supabase answered ${res.status} with a web page instead of data. Check the project URL, or that the project isn’t paused.`,
+    );
+  }
   if (!res.ok) {
     const msg = body?.message ?? `Supabase answered ${res.status}`;
     if (/function .* does not exist|Could not find the function/i.test(msg)) {
@@ -283,7 +295,7 @@ export async function rpc<T>(fn: string, args: Record<string, unknown> = {}): Pr
     }
     throw new Error(msg);
   }
-  return body as T;
+  return body as unknown as T;
 }
 
 // --- What gets synced -----------------------------------------------------------
@@ -359,23 +371,25 @@ async function collect(name: string) {
   return data;
 }
 
-// Writes made while applying a pull mustn't count as local changes.
-let applying = false;
+// The write a pull is making right now mustn't count as a local change. Only that one key is
+// ignored, so something the user changes elsewhere meanwhile still gets pushed.
+let applyingKey: string | null = null;
 
 async function apply(name: string, data: Record<string, string | null>) {
-  applying = true;
   try {
     for (const [k, v] of Object.entries(data)) {
       if (k.startsWith('secure:')) {
+        applyingKey = k;
         await secureSet(k.slice(7), v);
-      } else if (v === null) {
-        await AsyncStorage.removeItem(k);
       } else {
-        await AsyncStorage.setItem(k, v);
+        applyingKey = k;
+        if (v === null) await AsyncStorage.removeItem(k);
+        else await AsyncStorage.setItem(k, v);
       }
+      applyingKey = null;
     }
   } finally {
-    applying = false;
+    applyingKey = null;
   }
   if (name === 'addons') notifyAddonsChanged();
 }
@@ -414,7 +428,7 @@ function flushPending() {
 }
 
 function touched(key: string, secure: boolean) {
-  if (applying || key.startsWith('128bit.account.')) return;
+  if ((secure ? `secure:${key}` : key) === applyingKey || key.startsWith('128bit.account.')) return;
   const name = sectionOf(key, secure);
   if (!name) return;
   dirty.add(name);
@@ -479,6 +493,8 @@ async function doSync(): Promise<SyncResult | null> {
   const remote = ((await rpc<Doc | null>('get_settings', { app_key: APP_KEY })) ?? { v: 1, sections: {} }) as Doc;
   remote.sections ??= {};
   const times = await readTimes();
+  const forcedRaw = await AsyncStorage.getItem(DIRTY_KEY);
+  const forced = parseForced(forcedRaw);
   const pulled: string[] = [];
   const pushed: string[] = [];
   const now = Date.now();
@@ -486,8 +502,10 @@ async function doSync(): Promise<SyncResult | null> {
   for (const [name] of mine) {
     const r = remote.sections[name];
     const local = times[name] ?? 0;
-    if (dirty.has(name) || (!r && local === 0)) {
-      // Changed here (or never uploaded): this device's copy goes up.
+    if (dirty.has(name) || forced.includes(name) || (!r && local === 0)) {
+      // Changed here (or never uploaded): this device's copy goes up. Taken off the list
+      // before reading it, so a change made while this runs is pushed next time.
+      dirty.delete(name);
       remote.sections[name] = { at: now, data: await collect(name) };
       times[name] = now;
       pushed.push(name);
@@ -497,8 +515,17 @@ async function doSync(): Promise<SyncResult | null> {
       pulled.push(name);
     }
   }
-  dirty.clear();
-  if (pushed.length) await rpc('put_settings', { new_data: remote, app_key: APP_KEY });
+  if (pushed.length) {
+    try {
+      await rpc('put_settings', { new_data: remote, app_key: APP_KEY });
+    } catch (e) {
+      // Not sent: keep them waiting for the next try.
+      for (const name of pushed) dirty.add(name);
+      throw e;
+    }
+  }
+  // Done with the restore's upload (unless another restore asked again meanwhile).
+  if (forcedRaw !== null && (await AsyncStorage.getItem(DIRTY_KEY)) === forcedRaw) await AsyncStorage.removeItem(DIRTY_KEY);
   await AsyncStorage.multiSet([
     [TIMES_KEY, JSON.stringify(times)],
     [LAST_KEY, String(now)],
@@ -509,9 +536,31 @@ async function doSync(): Promise<SyncResult | null> {
   return result;
 }
 
+function parseForced(raw: string | null): string[] {
+  try {
+    const list = JSON.parse(raw ?? '[]');
+    const names = list?.names;
+    return Array.isArray(names) ? names : [];
+  } catch {
+    return [];
+  }
+}
+
+/**
+ * After restoring a backup: everything here is now the newest copy, so every section goes up
+ * on the next sync instead of the account's older copy coming back down over it. Kept in
+ * storage, so it still happens after the app restarts.
+ */
+export async function markAllChanged() {
+  const names = mine.map(([name]) => name);
+  await AsyncStorage.setItem(DIRTY_KEY, JSON.stringify({ names, at: Date.now() }));
+  for (const name of names) dirty.add(name);
+  pushSoon();
+}
+
 /** Right after signing in: what's in the account wins; sections it doesn't have yet go up. */
 async function firstSync() {
-  await AsyncStorage.removeItem(TIMES_KEY);
+  await AsyncStorage.multiRemove([TIMES_KEY, DIRTY_KEY]);
   dirty.clear();
   await syncNow();
 }
