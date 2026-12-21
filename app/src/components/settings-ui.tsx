@@ -191,9 +191,9 @@ const useStyles = makeStyles((Colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  rowTitle: { color: Colors.text, fontSize: 17, fontWeight: '500' },
+  rowTitle: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   rowSub: { color: Colors.textSecondary, fontSize: 14, lineHeight: 19 },
-  value: { color: Colors.text, fontSize: 15, fontWeight: '500' },
+  value: { color: Colors.text, fontSize: 15, fontFamily: PixelFont },
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: 6,
@@ -203,7 +203,7 @@ const useStyles = makeStyles((Colors) => ({
   chipText: {
     color: Colors.textSecondary,
     fontSize: 12,
-    fontWeight: '700',
     letterSpacing: 0.3,
+    fontFamily: PixelFont,
   },
 }));

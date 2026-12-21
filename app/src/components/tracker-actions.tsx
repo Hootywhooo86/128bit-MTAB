@@ -4,7 +4,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   addToTrackerList,
   createTrackerList,
@@ -208,7 +208,7 @@ export function TrackerActions({ item: given }: { item: TrackerRef }) {
 
 const useStyles = makeStyles((Colors) => ({
   wrap: { gap: Spacing.two },
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   hint: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   button: {
@@ -226,7 +226,7 @@ const useStyles = makeStyles((Colors) => ({
   modal: { backgroundColor: Colors.surface, borderRadius: Radius.lg, padding: Spacing.four, gap: Spacing.three },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center' },
   num: { width: 48, height: 48, borderRadius: 0, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.surfaceRaised },
-  numText: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  numText: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
   listName: { color: Colors.text, fontWeight: '600', fontSize: 15, flex: 1 },
 }));

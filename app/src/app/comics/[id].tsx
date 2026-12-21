@@ -14,7 +14,7 @@ import {
 
 import { Body, Button, EmptyState, Title, PixelLoading } from '@/components/ui';
 import { TrackerActions } from '@/components/tracker-actions';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   chapterLabel,
   comicImage,
@@ -300,9 +300,9 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.surfaceRaised,
   },
   description: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
-  heading: { color: Colors.text, fontSize: 18, fontWeight: '800', flex: 1 },
+  heading: { color: Colors.text, fontSize: 18, flex: 1, fontFamily: PixelFont },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sortText: { color: Colors.accent, fontWeight: '700' },
+  sortText: { color: Colors.accent, fontFamily: PixelFont },
   chapter: {
     flexDirection: 'row',
     alignItems: 'center',

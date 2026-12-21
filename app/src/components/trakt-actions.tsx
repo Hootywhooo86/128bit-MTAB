@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState, type ComponentProps } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { isConnected, traktConfigured } from '@/lib/trakt';
 import {
   checkIn,
@@ -348,7 +348,7 @@ function ListsModal({
 
 const useStyles = makeStyles((Colors) => ({
   wrap: { gap: Spacing.two },
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   button: {
     alignItems: 'center',
@@ -372,7 +372,7 @@ const useStyles = makeStyles((Colors) => ({
     justifyContent: 'center',
     backgroundColor: Colors.surfaceRaised,
   },
-  numText: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  numText: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   listRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.two },
   listName: { color: Colors.text, fontWeight: '600', fontSize: 15 },
 }));

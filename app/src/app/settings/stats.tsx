@@ -3,7 +3,7 @@ import { useCallback, useState } from 'react';
 import { Alert, Platform, Text, View } from 'react-native';
 
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { PixelFlame } from '@/components/fx';
 import { dayKey, formatDuration, getStats, resetStats, streaks, summarize, type Stats } from '@/lib/stats';
 import { Pressable } from '@/components/focusable';
@@ -262,7 +262,7 @@ const useStyles = makeStyles((Colors) => ({
     alignItems: 'center',
     gap: 4,
   },
-  tileValue: { color: Colors.text, fontSize: 20, fontWeight: '800' },
+  tileValue: { color: Colors.text, fontSize: 20, fontFamily: PixelFontBold },
   tileLabel: { color: Colors.textSecondary, fontSize: 12 },
   card: {
     backgroundColor: Colors.surface,

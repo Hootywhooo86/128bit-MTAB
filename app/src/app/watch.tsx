@@ -947,7 +947,7 @@ const useStyles = makeStyles((Colors) => ({
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
   },
-  title: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  title: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   subtitle: { color: '#ddd', fontSize: 12 },
   ccButton: {
     flexDirection: 'row',
@@ -968,7 +968,7 @@ const useStyles = makeStyles((Colors) => ({
     paddingHorizontal: 5,
   },
   ccText: { color: '#fff', fontFamily: PixelFont, fontSize: IS_TV ? 18 : 14 },
-  live: { color: Colors.danger, fontWeight: '800', fontSize: 12 },
+  live: { color: Colors.danger, fontSize: 12, fontFamily: PixelFont },
   channelButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -978,14 +978,14 @@ const useStyles = makeStyles((Colors) => ({
     borderWidth: 2,
     borderColor: '#fff',
   },
-  channelText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  channelText: { color: '#fff', fontSize: 12, fontFamily: PixelFont },
   errorBox: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
   },
-  errorText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  errorText: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   loadingArt: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -998,7 +998,7 @@ const useStyles = makeStyles((Colors) => ({
   loadingSub: { color: '#ddd', fontFamily: PixelFont, fontSize: 14, lineHeight: 22 },
   errorDetail: { color: '#aaa', fontSize: 12, marginTop: 6, textAlign: 'center' },
   errorBack: { marginTop: Spacing.three, borderWidth: 2, borderColor: '#fff', paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  errorBackText: { color: '#fff', fontWeight: '700' },
+  errorBackText: { color: '#fff', fontFamily: PixelFont },
   subtitleWrap: {
     position: 'absolute',
     left: Spacing.four,
@@ -1031,7 +1031,7 @@ const useStyles = makeStyles((Colors) => ({
     borderColor: '#000',
     boxShadow: '3px 3px 0px #000000',
   },
-  nextLabel: { color: Colors.accentText, fontWeight: '800', flexShrink: 1 },
+  nextLabel: { color: Colors.accentText, flexShrink: 1, fontFamily: PixelFont },
   nextStatus: {
     flexDirection: 'row',
     alignItems: 'center',

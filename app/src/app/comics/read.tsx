@@ -16,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { knownChapters, rememberChapters } from '@/lib/comic-session';
 import {
   chapterLabel,
@@ -402,7 +402,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.78)',
   },
   bottom: { bottom: 0, justifyContent: 'space-between' },
-  barTitle: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  barTitle: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   barSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   modeButton: {
     paddingHorizontal: Spacing.three,
@@ -420,5 +420,5 @@ const useStyles = makeStyles((Colors) => ({
     paddingVertical: Spacing.three,
     borderRadius: Radius.lg,
   },
-  nextText: { color: Colors.accentText, fontWeight: '800' },
+  nextText: { color: Colors.accentText, fontFamily: PixelFont },
 }));

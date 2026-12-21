@@ -5,7 +5,7 @@ import { Modal, ScrollView, Text, View } from 'react-native';
 import { PixelBlock, PixelPlus } from '@/components/pixel-art';
 import { PixelCheck } from '@/components/pixel-check';
 import { Button, Input } from '@/components/ui';
-import { PixelFont, Spacing, Radius, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   addToTrackerList,
   createTrackerList,
@@ -262,7 +262,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
 }
 
 const useStyles = makeStyles((Colors) => ({
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   label: { color: Colors.accent, fontFamily: PixelFont, fontSize: 16 },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.four },

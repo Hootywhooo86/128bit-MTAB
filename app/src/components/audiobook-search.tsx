@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Cover } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -264,8 +264,8 @@ const useStyles = makeStyles((Colors) => ({
     borderColor: Colors.border,
   },
   chipOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  chipText: { color: Colors.textSecondary, fontWeight: '700' },
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '700' },
+  chipText: { color: Colors.textSecondary, fontFamily: PixelFont },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   muted: { color: Colors.textSecondary, fontSize: 13 },
   recent: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   recentChip: {

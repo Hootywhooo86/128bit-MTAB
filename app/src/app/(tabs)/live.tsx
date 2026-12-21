@@ -10,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Body, Button, EmptyState, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { CHANNEL_TYPES, SPORT_TYPES, fetchMetas, isBrowsable } from '@/lib/addons';
 import { fetchPlaylist, getPlaylists } from '@/lib/m3u';
 import { getActiveAddons } from '@/lib/storage';
@@ -290,8 +290,8 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: Radius.lg,
   },
   segmentActive: { backgroundColor: Colors.accent },
-  segmentText: { color: Colors.text, fontWeight: '700' },
-  chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },
+  segmentText: { color: Colors.text, fontFamily: PixelFont },
+  chipText: { color: Colors.text, fontSize: 13, fontFamily: PixelFont },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

@@ -6,7 +6,7 @@ import { Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View } from 'r
 
 import { useTraktConnected } from '@/components/trakt-actions';
 import { Button, EmptyState, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { formatDuration } from '@/lib/stats';
 import {
   createList,
@@ -359,7 +359,7 @@ const useStyles = makeStyles((Colors) => ({
   chips: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
   chip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 0, backgroundColor: Colors.surfaceRaised },
   chipOn: { backgroundColor: Colors.accent },
-  chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },
+  chipText: { color: Colors.text, fontSize: 13, fontFamily: PixelFont },
   segment: {
     flexDirection: 'row',
     marginHorizontal: Spacing.three,
@@ -387,5 +387,5 @@ const useStyles = makeStyles((Colors) => ({
     padding: Spacing.three,
     gap: 4,
   },
-  tileValue: { color: Colors.text, fontSize: 22, fontWeight: '800' },
+  tileValue: { color: Colors.text, fontSize: 22, fontFamily: PixelFontBold },
 }));

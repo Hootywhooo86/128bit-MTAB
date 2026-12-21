@@ -533,7 +533,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.surfaceRaised,
   },
   chipActive: { backgroundColor: Colors.accent },
-  chipText: { color: Colors.text, fontWeight: '700' },
+  chipText: { color: Colors.text, fontFamily: PixelFont },
   episode: { flexDirection: 'row', gap: Spacing.three, alignItems: 'center' },
   thumb: {
     width: 128,

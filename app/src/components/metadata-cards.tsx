@@ -2,7 +2,7 @@ import { useEffect, useState, type ReactNode } from 'react';
 import { Linking, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   RATING_SOURCES,
   getMdblistKey,
@@ -162,7 +162,7 @@ const useStyles = makeStyles((Colors) => ({
     padding: Spacing.three,
     gap: Spacing.three,
   },
-  title: { color: Colors.text, fontSize: 22, fontWeight: '800' },
+  title: { color: Colors.text, fontSize: 22, fontFamily: PixelFont },
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   chip: {

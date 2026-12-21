@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   disconnectSimkl,
   pollSimklPin,
@@ -173,8 +173,8 @@ const useStyles = makeStyles((Colors) => ({
     gap: Spacing.three,
   },
   logo: { color: Colors.text, fontSize: 34, fontWeight: '900', letterSpacing: -1 },
-  status: { color: Colors.text, fontSize: 18, fontWeight: '700' },
-  code: { color: Colors.text, fontSize: 34, fontWeight: '900', letterSpacing: 6 },
+  status: { color: Colors.text, fontSize: 18, fontFamily: PixelFont },
+  code: { color: Colors.text, fontSize: 34, letterSpacing: 6, fontFamily: PixelFontBold },
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   link: { color: Colors.accent, fontWeight: '700', fontSize: 15 },
 }));
