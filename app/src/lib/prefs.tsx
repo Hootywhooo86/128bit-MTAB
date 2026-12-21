@@ -3,8 +3,11 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+import { Platform } from 'react-native';
 
+import { IS_TV } from '../constants/tv';
 import { lastSync, onAccount } from './account';
+import { configureSfx } from './sfx';
 
 export const ACCENTS = {
   white: { name: 'White', color: '#FFFFFF', onAccent: '#000000' },
@@ -85,6 +88,10 @@ export type Prefs = {
   torrentVpnOnly: boolean;
   /** Share back (seed) this many times the download before stopping; 0 = stop when done. */
   torrentSeedRatio: number;
+  /** 8-bit interface sounds (lib/sfx.ts). */
+  sounds: boolean;
+  /** Small buzzes on taps and toggles (phones only). */
+  haptics: boolean;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -123,6 +130,8 @@ export const DEFAULT_PREFS: Prefs = {
   torrentWifiOnly: false,
   torrentVpnOnly: false,
   torrentSeedRatio: 0,
+  sounds: false,
+  haptics: !IS_TV && (Platform.OS === 'android' || Platform.OS === 'ios'),
 };
 
 const KEY = '128bit.prefs';
@@ -156,6 +165,10 @@ export function PrefsProvider({ children }: { children: ReactNode }) {
         .catch(() => {});
     });
   }, []);
+
+  useEffect(() => {
+    configureSfx({ sounds: prefs.sounds, haptics: prefs.haptics });
+  }, [prefs.sounds, prefs.haptics]);
 
   const setPref = useCallback(<K extends keyof Prefs>(key: K, value: Prefs[K]) => {
     setPrefs((current) => {

@@ -359,3 +359,15 @@ export function sessionEnd(key: string) {
   finish(key);
   persist(true);
 }
+
+/**
+ * Whether a video is up (an open watch sitting, playing or paused) or a book is
+ * playing right now. Interface sounds (lib/sfx.ts) stay quiet while it is.
+ */
+export function mediaActive(): boolean {
+  for (const [key, s] of open) {
+    if (s.type === 'watch.session') return true;
+    if (s.type === 'listen.session' && probes.get('listen.session')?.(key)?.playing) return true;
+  }
+  return false;
+}
