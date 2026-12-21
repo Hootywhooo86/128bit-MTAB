@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { StyleSheet, Text, View } from 'react-native';
 
 import { Cover, ProgressBar } from '@/components/ui';

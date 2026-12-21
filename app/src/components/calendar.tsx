@@ -3,7 +3,7 @@
  * planned): a "Coming up" row on the Shows and Anime tabs, the full Calendar page, and the
  * title page's "Add to calendar" button (it marks the show planned in Tracker).
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';

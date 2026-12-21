@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Alert, Linking, Modal, Platform, Text, View } from 'react-native';

@@ -4,7 +4,7 @@
  * five skins. The cover art goes on the cassette label; when the chapter changes the tape
  * (or the big cover) pops out, flips over and drops back in.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ActivityIndicator, Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';

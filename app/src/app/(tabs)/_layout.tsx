@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { BottomTabBar, Tabs, type BottomTabBarButtonProps } from 'expo-router/js-tabs';
 import { useEffect, useState, type ComponentProps } from 'react';
 import { Image, View, type ColorValue } from 'react-native';

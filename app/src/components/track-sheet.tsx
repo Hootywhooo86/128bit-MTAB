@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import type { AudioTrack, SubtitleTrack } from 'expo-video';
 import type { ReactNode } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
