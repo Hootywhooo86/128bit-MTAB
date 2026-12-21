@@ -1,9 +1,9 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { Button, Cover, EmptyState, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { Radius, Spacing, gridColumns, makeStyles, useColors } from '@/constants/theme';
 import {
   absConnected,
   absItems,
@@ -17,6 +17,8 @@ import { PixelSpinner } from '@/components/fx';
 
 /** Browse and search your Audiobookshelf libraries. */
 export default function AbsBrowseScreen() {
+  const { width } = useWindowDimensions();
+  const cols = gridColumns(width - Spacing.three * 2, 104, Spacing.three, 3);
   const Colors = useColors();
   const styles = useStyles();
   const [connected, setConnected] = useState<boolean | null>(null);
@@ -111,9 +113,11 @@ export default function AbsBrowseScreen() {
         <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.four }} />
       ) : (
         <FlatList
+          // As many columns as fit (3 on a phone, more unfolded); a new key when that changes.
+          key={`cols-${cols}`}
           data={items}
           keyExtractor={(i) => i.id}
-          numColumns={3}
+          numColumns={cols}
           columnWrapperStyle={{ gap: Spacing.three }}
           contentContainerStyle={{
             paddingHorizontal: Spacing.three,

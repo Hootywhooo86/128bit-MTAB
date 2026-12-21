@@ -2,7 +2,7 @@ import Ionicons from '@/components/pixel-icons';
 import { Children, Fragment, type ComponentProps, type ReactNode } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, tvFont, useColors } from '@/constants/theme';
+import { MaxContentWidth, Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { Pressable } from '@/components/focusable';
 import { PixelToggle } from '@/components/ui';
 import { IS_TV } from '@/constants/tv';
@@ -149,6 +149,10 @@ export function Chip({ label }: { label: string }) {
 const useStyles = makeStyles((Colors) => ({
   page: { flex: 1, backgroundColor: Colors.background },
   pageContent: {
+    // Wide screens (unfolded, tablet, TV): a readable column in the middle.
+    width: '100%',
+    maxWidth: MaxContentWidth,
+    alignSelf: 'center',
     padding: Spacing.three,
     paddingBottom: Spacing.five * 2,
     gap: Spacing.two,

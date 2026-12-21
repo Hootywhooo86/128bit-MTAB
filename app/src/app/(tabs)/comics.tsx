@@ -1,12 +1,12 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View, useWindowDimensions } from 'react-native';
 
 import { ComicFind } from '@/components/comic-find';
 import { ComicTile } from '@/components/comic-tile';
 import { ComicWanted } from '@/components/comic-wanted';
 import { Body, Heading, Input } from '@/components/ui';
-import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, gridColumns, makeStyles, useColors } from '@/constants/theme';
 import {
   browseSuwayomi,
   getAllComicProgress,
@@ -41,6 +41,10 @@ type Section = (typeof SECTIONS)[number];
 
 /** Comics tab: your comics, what you're reading, and MangaDex to browse and search. */
 export default function ComicsScreen() {
+  // Covers fill the row evenly: as many ~108-wide columns as fit (3 on a phone, more unfolded).
+  const { width: screenWidth } = useWindowDimensions();
+  const cols = gridColumns(screenWidth - Spacing.three * 2, 108, Spacing.three, 3);
+  const tileWidth = Math.floor((screenWidth - Spacing.three * 2 - Spacing.three * (cols - 1)) / cols);
   const Colors = useColors();
   const styles = useStyles();
   const [section, setSection] = useState<Section>('Library');
@@ -162,7 +166,7 @@ export default function ComicsScreen() {
                   <ComicTile
                     key={c.id}
                     comic={c}
-                    width={108}
+                    width={tileWidth}
                     resume={progress[c.id]}
                     note={progress[c.id]?.chapterLabel ?? 'Not started'}
                   />
@@ -177,7 +181,7 @@ export default function ComicsScreen() {
               <ComicTile
                 key={s.comic.id}
                 comic={s.comic}
-                width={108}
+                width={tileWidth}
                 resume={progress[s.comic.id]}
                 note={
                   progress[s.comic.id]?.chapterLabel ??
@@ -273,7 +277,7 @@ export default function ComicsScreen() {
           ) : (
             <View style={styles.grid}>
               {results.map((c) => (
-                <ComicTile key={c.id} comic={c} width={108} />
+                <ComicTile key={c.id} comic={c} width={tileWidth} />
               ))}
             </View>
           )}
