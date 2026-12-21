@@ -27,7 +27,7 @@ function Plate({ focused, children }: { focused: boolean; children: ReactNode })
             left: -8,
             right: -8,
             top: -3,
-            bottom: -3,
+            bottom: -1,
             backgroundColor: `${Colors.accent}2E`,
             borderWidth: Pixel.border,
             borderColor: Colors.accent,
