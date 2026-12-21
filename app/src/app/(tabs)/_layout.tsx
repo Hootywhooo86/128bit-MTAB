@@ -73,6 +73,8 @@ export default function TabLayout() {
         )
       }
       screenOptions={{
+        // Tabs you've left stop re-rendering until you come back to them.
+        freezeOnBlur: true,
         headerStyle: { backgroundColor: Colors.background },
         headerTintColor: Colors.text,
         headerShadowVisible: false,

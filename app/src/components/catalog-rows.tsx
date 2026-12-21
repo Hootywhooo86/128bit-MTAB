@@ -21,9 +21,11 @@ export function CatalogRows({ query }: { query?: string }) {
 
   useFocusEffect(
     useCallback(() => {
-      getSources().then((all) =>
-        setCatalogs(all.filter((s) => s.enabled !== false && isCatalog(s.config)).map((s) => s.config)),
-      );
+      getSources().then((all) => {
+        const next = all.filter((s) => s.enabled !== false && isCatalog(s.config)).map((s) => s.config);
+        // Same catalogs as before: keep the old objects, so the rows don't all load again.
+        setCatalogs((prev) => (JSON.stringify(prev) === JSON.stringify(next) ? prev : next));
+      });
     }, []),
   );
 

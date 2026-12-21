@@ -9,7 +9,6 @@ import {
   Alert,
   FlatList,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -94,49 +93,55 @@ export function VideoBrowse({ type, noun }: Props) {
     );
   }
 
+  // Only the catalog rows near the screen are mounted (and fetch): a long list of addon
+  // catalogs no longer loads every row at once when the tab opens.
   return (
-    <ScrollView
+    <FlatList
       style={styles.screen}
-      contentContainerStyle={{
-        paddingVertical: Spacing.three,
-        gap: Spacing.four,
-      }}>
-      <View style={styles.searchRow}>
-        <View style={{ flex: 1 }}>
-          <Input
-            placeholder={`Search ${noun}`}
-            value={query}
-            onChangeText={setQuery}
-            returnKeyType="search"
-            onSubmitEditing={() => setSubmitted(query.trim())}
-          />
+      contentContainerStyle={{ paddingVertical: Spacing.three }}
+      data={animeSearch ? [] : rows}
+      keyExtractor={({ addon, catalog }) => `${addon.manifest.id}/${catalog.id}/${submitted}`}
+      initialNumToRender={3}
+      maxToRenderPerBatch={3}
+      windowSize={7}
+      keyboardShouldPersistTaps="handled"
+      ListHeaderComponent={
+        <View style={{ gap: Spacing.four, paddingBottom: Spacing.four }}>
+          <View style={styles.searchRow}>
+            <View style={{ flex: 1 }}>
+              <Input
+                placeholder={`Search ${noun}`}
+                value={query}
+                onChangeText={setQuery}
+                returnKeyType="search"
+                onSubmitEditing={() => setSubmitted(query.trim())}
+              />
+            </View>
+            {query || submitted ? (
+              <Pressable onPress={clear} hitSlop={10} accessibilityLabel="Clear search">
+                <Ionicons name="close-circle" size={28} color={Colors.textSecondary} />
+              </Pressable>
+            ) : null}
+          </View>
+
+          {!submitted ? <ContinueWatchingRow type={type} /> : null}
+          {!submitted && type !== 'movie' ? <CalendarRow type={type} /> : null}
+          {!submitted ? <TrackerRows type={type} /> : null}
+          {!submitted ? <TraktRows type={type} /> : null}
+
+          {submitted && rows.length === 0 && !animeSearch ? (
+            <EmptyState title="Nothing to search" body={`None of your addons can search ${noun}.`} />
+          ) : null}
+          {submitted && type !== 'anime' ? <TraktSearchRow type={type} query={submitted} /> : null}
+          {animeSearch ? (
+            <AnimeSearchRow key={`anime/${submitted}`} query={submitted} addons={addons} rows={rows} />
+          ) : null}
         </View>
-        {query || submitted ? (
-          <Pressable onPress={clear} hitSlop={10} accessibilityLabel="Clear search">
-            <Ionicons name="close-circle" size={28} color={Colors.textSecondary} />
-          </Pressable>
-        ) : null}
-      </View>
-
-      {!submitted ? <ContinueWatchingRow type={type} /> : null}
-      {!submitted && type !== 'movie' ? <CalendarRow type={type} /> : null}
-      {!submitted ? <TrackerRows type={type} /> : null}
-      {!submitted ? <TraktRows type={type} /> : null}
-
-      {submitted && rows.length === 0 && !animeSearch ? (
-        <EmptyState title="Nothing to search" body={`None of your addons can search ${noun}.`} />
-      ) : null}
-      {submitted && type !== 'anime' ? <TraktSearchRow type={type} query={submitted} /> : null}
-      {animeSearch ? <AnimeSearchRow key={`anime/${submitted}`} query={submitted} addons={addons} rows={rows} /> : null}
-      {(animeSearch ? [] : rows).map(({ addon, catalog }) => (
-        <CatalogRow
-          key={`${addon.manifest.id}/${catalog.id}/${submitted}`}
-          addon={addon}
-          catalog={catalog}
-          search={submitted || undefined}
-        />
-      ))}
-    </ScrollView>
+      }
+      renderItem={({ item: { addon, catalog } }) => (
+        <CatalogRow addon={addon} catalog={catalog} search={submitted || undefined} spaced />
+      )}
+    />
   );
 }
 
@@ -276,10 +281,13 @@ export function CatalogRow({
   addon,
   catalog,
   search,
+  spaced,
 }: {
   addon: InstalledAddon;
   catalog: CatalogDef;
   search?: string;
+  /** In a list of rows: room below it (a row that hides itself takes none). */
+  spaced?: boolean;
 }) {
   const Colors = useColors();
   const [metas, setMetas] = useState<MetaPreview[] | null>(null);
@@ -301,7 +309,7 @@ export function CatalogRow({
   if (!search && (error || metas?.length === 0)) return null;
 
   return (
-    <View style={{ gap: Spacing.two }}>
+    <View style={{ gap: Spacing.two, paddingBottom: spaced ? Spacing.four : 0 }}>
       <View style={{ paddingHorizontal: Spacing.three }}>
         <Heading>{search ? `“${search}” · ${catalog.name}` : catalog.name}</Heading>
         <Body muted style={{ fontSize: 12 }}>

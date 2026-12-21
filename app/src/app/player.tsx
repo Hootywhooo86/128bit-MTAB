@@ -1,6 +1,6 @@
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { router } from 'expo-router';
-import { useCallback, useEffect, useState, type ComponentProps } from 'react';
+import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
   ActivityIndicator,
   Alert,
@@ -30,6 +30,7 @@ import { Body, Button, Cover, EmptyState, Title, formatTime } from '@/components
 import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { getBookmarks, removeBookmark, type Bookmark } from '@/lib/bookmarks';
 import { usePlayer, type Sleep } from '@/lib/player';
+import type { PlayableBook } from '@/lib/types';
 import { usePrefs } from '@/lib/prefs';
 import { Pressable } from '@/components/focusable';
 
@@ -331,39 +332,14 @@ export default function PlayerScreen() {
       </View>
 
       <View style={{ alignSelf: 'stretch' }}>
-        {tab === 'chapters'
-          ? book.chapters.flatMap((c, i) => {
-              const inFile = c.marks?.length
-                ? c.marks.map((m, j) => ({
-                    key: `${i}:${j}`,
-                    title: m.title,
-                    active: i === p.chapterIndex && p.mark?.index === j,
-                    onPress: () => p.jumpTo(i, m.start),
-                  }))
-                : [
-                    {
-                      key: `${i}`,
-                      title: c.title,
-                      active: i === p.chapterIndex,
-                      onPress: () => p.jumpTo(i, 0),
-                    },
-                  ];
-              return inFile.map((row, n) => (
-                <Pressable key={row.key} style={styles.listRow} onPress={row.onPress}>
-                  <Text style={[styles.listNum, row.active && { color: Colors.accent }]}>
-                    {n +
-                      1 +
-                      book.chapters.slice(0, i).reduce((s, x) => s + (x.marks?.length || 1), 0)}
-                  </Text>
-                  <Text
-                    numberOfLines={2}
-                    style={[styles.listTitle, row.active && { color: Colors.accent }]}>
-                    {row.title}
-                  </Text>
-                </Pressable>
-              ));
-            })
-          : null}
+        {tab === 'chapters' ? (
+          <ChapterList
+            book={book}
+            chapterIndex={p.chapterIndex}
+            markIndex={p.mark?.index}
+            onJump={p.jumpTo}
+          />
+        ) : null}
         {tab === 'bookmarks' ? (
           bookmarks.length === 0 ? (
             <Body muted style={{ textAlign: 'center', padding: Spacing.three }}>
@@ -454,6 +430,49 @@ export default function PlayerScreen() {
 }
 
 /** A chunky, block-by-block progress bar. */
+/**
+ * The chapter list (or in-file chapters), numbered once per book. Drawn again only when
+ * the chapter changes, not on every position tick while playing.
+ */
+const ChapterList = memo(function ChapterList({
+  book,
+  chapterIndex,
+  markIndex,
+  onJump,
+}: {
+  book: PlayableBook;
+  chapterIndex: number;
+  markIndex: number | undefined;
+  onJump: (chapter: number, position: number) => void;
+}) {
+  const Colors = useColors();
+  const styles = useStyles();
+  const rows = useMemo(() => {
+    const out: { key: string; title: string; chapter: number; mark?: number; start: number; num: number }[] = [];
+    book.chapters.forEach((c, i) => {
+      if (c.marks?.length) {
+        c.marks.forEach((m, j) =>
+          out.push({ key: `${i}:${j}`, title: m.title, chapter: i, mark: j, start: m.start, num: out.length + 1 }),
+        );
+      } else {
+        out.push({ key: `${i}`, title: c.title, chapter: i, start: 0, num: out.length + 1 });
+      }
+    });
+    return out;
+  }, [book]);
+  return rows.map((row) => {
+    const active = row.chapter === chapterIndex && (row.mark === undefined || row.mark === markIndex);
+    return (
+      <Pressable key={row.key} style={styles.listRow} onPress={() => onJump(row.chapter, row.start)}>
+        <Text style={[styles.listNum, active && { color: Colors.accent }]}>{row.num}</Text>
+        <Text numberOfLines={2} style={[styles.listTitle, active && { color: Colors.accent }]}>
+          {row.title}
+        </Text>
+      </Pressable>
+    );
+  });
+});
+
 function PixelBar({ value }: { value: number }) {
   const styles = useStyles();
   const blocks = 24;

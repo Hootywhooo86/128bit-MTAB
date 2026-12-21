@@ -146,6 +146,9 @@ export function Cover({
           style={StyleSheet.absoluteFill}
           contentFit="cover"
           transition={150}
+          // Covers come back often (lists, rows, the mini player): keep them, reuse tiles cleanly.
+          cachePolicy="memory-disk"
+          recyclingKey={uri}
         />
       ) : (
         <Text style={styles.coverFallback}>128</Text>

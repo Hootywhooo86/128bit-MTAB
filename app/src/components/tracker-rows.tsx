@@ -55,33 +55,47 @@ export function TrackerRows({ type }: { type: 'movie' | 'series' | 'anime' }) {
             return items.filter((i) => !seen.has(showKey(i)) && !!seen.add(showKey(i)));
           };
           const out: Row[] = [];
+          const places = prefs.trackerListPlaces ?? {};
+          const wantUpNext = kind !== 'movie' && prefs.trackerUpNext;
+          // Everything asked of Tracker at once, not one after another.
+          const [inProgress, upNext, lists, watchlist] = await Promise.all([
+            getTrackerInProgress().catch(() => [] as TrackerItem[]),
+            wantUpNext ? getTrackerUpNext() : Promise.resolve([] as TrackerItem[]),
+            getAllTrackerLists(),
+            prefs.trackerWatchlist ? getTrackerWatchlist(kind) : Promise.resolve([] as TrackerItem[]),
+          ]);
           // Play's own Continue watching covers what you're partway through: no second row here,
           // but those shows stay out of Up next (newest first, so the latest season wins).
-          const cont = onePerShow(ofKind(await getTrackerInProgress().catch(() => [])));
-          if (kind !== 'movie' && prefs.trackerUpNext) {
-            // Shows already in Continue don't show again here.
-            const up = onePerShow(ofKind(await getTrackerUpNext()), new Set(cont.map(showKey)));
-            if (up.length) out.push({ key: 'upnext', title: 'Up next', items: await asRowItems(up) });
-          }
+          const cont = onePerShow(ofKind(inProgress));
+          // Shows already in Continue don't show again here.
+          const up = wantUpNext ? onePerShow(ofKind(upNext), new Set(cont.map(showKey))) : [];
           // Your lists, on whichever tabs you put them (Settings → Tracking → Where your lists go).
-          const places = prefs.trackerListPlaces ?? {};
-          const listRows: Row[] = [];
+          const placedLists = lists.filter((l) => listPlaces(l, places).includes(type));
+          const listItems = await Promise.all(
+            placedLists.map(async (list) => {
+              // A list you placed on this tab, or one of this tab's kind (your "Anime" list, whatever
+              // each item was saved as): all of it. An "anything" list: just this tab's kind.
+              const placed = !!places[list.id];
+              return (await getTrackerListItems(list.id)).filter(
+                (i) => placed || list.kind !== 'mixed' || i.type === kind,
+              );
+            }),
+          );
           const inLists = new Set<string>();
-          for (const list of (await getAllTrackerLists()).filter((l) => listPlaces(l, places).includes(type))) {
-            // A list you placed on this tab, or one of this tab's kind (your "Anime" list, whatever
-            // each item was saved as): all of it. An "anything" list: just this tab's kind.
-            const placed = !!places[list.id];
-            const items = (await getTrackerListItems(list.id)).filter(
-              (i) => placed || list.kind !== 'mixed' || i.type === kind,
-            );
-            items.forEach((i) => inLists.add(i.id));
-            if (items.length) listRows.push({ key: `list:${list.id}`, title: list.name, items: await asRowItems(items) });
-          }
+          listItems.forEach((items) => items.forEach((i) => inLists.add(i.id)));
           // Watchlist: what you plan to watch that isn't already on one of those lists.
           // Off unless you turn it on: your own lists are what shows here.
-          const wl = prefs.trackerWatchlist ? (await getTrackerWatchlist(kind)).filter((i) => !inLists.has(i.id)) : [];
-          if (wl.length) out.push({ key: 'watchlist', title: 'Watchlist', items: await asRowItems(wl) });
-          out.push(...listRows);
+          const wl = watchlist.filter((i) => !inLists.has(i.id));
+          const [upRow, wlRow, ...listRowItems] = await Promise.all([
+            up.length ? asRowItems(up) : Promise.resolve([]),
+            wl.length ? asRowItems(wl) : Promise.resolve([]),
+            ...listItems.map((items) => (items.length ? asRowItems(items) : Promise.resolve([]))),
+          ]);
+          if (up.length) out.push({ key: 'upnext', title: 'Up next', items: upRow });
+          if (wl.length) out.push({ key: 'watchlist', title: 'Watchlist', items: wlRow });
+          placedLists.forEach((list, n) => {
+            if (listItems[n].length) out.push({ key: `list:${list.id}`, title: list.name, items: listRowItems[n] });
+          });
           if (!cancelled) setRows(out.filter((r) => r.items.length));
         } catch {
           if (!cancelled) setRows([]); // Tracker not set up on this account server yet
