@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { useLocalSearchParams } from 'expo-router';
 import makeQr from 'qrcode-generator';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ActivityIndicator, Alert, Text, TextInput, View } from 'react-native';
+import { Alert, Text, TextInput, View } from 'react-native';
 
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { Body, Button, Input } from '@/components/ui';
@@ -30,6 +30,7 @@ import {
   type Project,
   type Session,
 } from '@/lib/account';
+import { PixelSpinner } from '@/components/fx';
 
 const SECTION_NAMES: Record<string, string> = {
   addons: 'add-ons',
@@ -84,7 +85,7 @@ export default function AccountSettings() {
   if (project === undefined) {
     return (
       <SettingsPage>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </SettingsPage>
     );
   }
@@ -172,7 +173,7 @@ export default function AccountSettings() {
           <SignInForm busy={busy} run={run} />
         </>
       )}
-      {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+      {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       {note}
 
       {project ? (
@@ -375,7 +376,7 @@ function TvPairing() {
           </Body>
         </>
       ) : !error ? (
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       ) : null}
     </View>
   );

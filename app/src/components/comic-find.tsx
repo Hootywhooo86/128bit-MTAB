@@ -1,6 +1,6 @@
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Body, Input, formatBytes } from '@/components/ui';
 import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -12,6 +12,7 @@ import {
   type ComicRelease,
 } from '@/lib/comic-grab';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /**
  * Find comics on GetComics and The Pirate Bay (Comics). Tap Get: it goes on your
@@ -55,7 +56,7 @@ export function ComicFind({ onGrabbed }: { onGrabbed: () => void }) {
           ? 'CBZ and CBR both open. GetComics downloads straight to the phone; torrents go through TorBox first. The archive is deleted once unpacked.'
           : 'CBZ releases come first; CBR (RAR) opens in the Android app only. GetComics downloads straight to the phone; torrents go through TorBox first.'}
       </Body>
-      {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+      {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       {errors.map((e) => (
         <Body key={e} style={{ color: Colors.danger, fontSize: 12 }}>
           {e}

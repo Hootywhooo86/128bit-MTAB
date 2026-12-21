@@ -1,8 +1,8 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Switch, Text, View } from 'react-native';
+import { Alert, Text, View } from 'react-native';
 
-import { Body, formatBytes } from '@/components/ui';
+import { Body, PixelToggle, formatBytes } from '@/components/ui';
 import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   cancelComic,
@@ -22,6 +22,7 @@ import {
   type WantedComic,
 } from '@/lib/comic-grab';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const STATE_LABEL: Record<WantedComic['state'], string> = {
   queued: 'Waiting…',
@@ -116,7 +117,7 @@ export function ComicWanted() {
 
       <View style={{ gap: Spacing.two }}>
         <Text style={styles.heading}>WANTED</Text>
-        {!wanted ? <ActivityIndicator color={Colors.accent} /> : null}
+        {!wanted ? <PixelSpinner size="small" color={Colors.accent} /> : null}
         {wanted?.length === 0 ? (
           <Body muted>Nothing yet. Use Find to search GetComics and The Pirate Bay, then tap Get.</Body>
         ) : null}
@@ -179,10 +180,10 @@ export function ComicWanted() {
                 {f.checkedAt ? ` · checked ${new Date(f.checkedAt).toLocaleString()}` : ''}
               </Text>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
-                <Switch
+                <PixelToggle
                   value={f.auto}
                   onValueChange={(v) => setFollowAuto(f.key, v)}
-                  trackColor={{ true: Colors.accent }}
+                  accessibilityLabel="Get new issues automatically"
                 />
                 <Text style={styles.muted}>Get new issues automatically</Text>
               </View>
@@ -202,7 +203,7 @@ export function ComicWanted() {
               setChecking(false);
             }}>
             {checking ? (
-              <ActivityIndicator color={Colors.accent} />
+              <PixelSpinner size="small" color={Colors.accent} />
             ) : (
               <Text style={[styles.btnText, { textAlign: 'center' }]}>CHECK FOR NEW ISSUES</Text>
             )}

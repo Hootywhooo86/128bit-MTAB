@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
 import { Body, Cover, Heading } from '@/components/ui';
@@ -8,6 +8,7 @@ import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { freeBook, searchFreeBooks, type FreeBook } from '@/lib/archive-books';
 import { downloadBook, offlineSupported } from '@/lib/downloads';
 import { usePlayer } from '@/lib/player';
+import { PixelSpinner } from '@/components/fx';
 
 /**
  * "Free audiobooks": LibriVox and the Internet Archive for `query`. Each plays straight away
@@ -82,7 +83,7 @@ export function FreeBookResults({ query, author }: { query: string; author?: str
             {status[b.id] ? <Text style={[styles.meta, { color: Colors.accent }]}>{status[b.id]}</Text> : null}
           </View>
           {busy === b.id ? (
-            <ActivityIndicator color={Colors.accent} />
+            <PixelSpinner size="small" color={Colors.accent} />
           ) : (
             <View style={{ gap: Spacing.one }}>
               <Pressable style={styles.play} onPress={() => play(b)} accessibilityLabel={`Play ${b.title}`}>

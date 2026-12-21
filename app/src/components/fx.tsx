@@ -14,6 +14,7 @@ import {
   Text,
   View,
   useWindowDimensions,
+  type ColorValue,
   type StyleProp,
   type TextStyle,
   type ViewStyle,
@@ -87,9 +88,21 @@ export function ZoomIn({ children, style }: { children: ReactNode; style?: Style
 
 // --- Pixel spinner ------------------------------------------------------------------------------
 
-/** Loading: three blocks hopping in turn, 8-bit style. */
-export function PixelSpinner({ size = 8, style }: { size?: number; style?: StyleProp<ViewStyle> }) {
+/**
+ * Loading: three blocks hopping in turn, 8-bit style. Takes ActivityIndicator's props too:
+ * `size` is 'small' / 'large' or the size of one block, `color` the blocks' colour.
+ */
+export function PixelSpinner({
+  size: sizeProp = 8,
+  color,
+  style,
+}: {
+  size?: number | 'small' | 'large';
+  color?: ColorValue;
+  style?: StyleProp<ViewStyle>;
+}) {
   const Colors = useColors();
+  const size = sizeProp === 'small' ? 5 : sizeProp === 'large' ? 9 : sizeProp;
   const t = useValue(0);
   useEffect(() => {
     const loop = Animated.loop(Animated.timing(t, { toValue: 3, duration: 900, easing: Easing.linear, useNativeDriver: true }));
@@ -108,7 +121,7 @@ export function PixelSpinner({ size = 8, style }: { size?: number; style?: Style
         return (
           <Animated.View
             key={i}
-            style={{ width: size, height: size, backgroundColor: Colors.accent, transform: [{ translateY: motionOff() ? 0 : translateY }] }}
+            style={{ width: size, height: size, backgroundColor: color ?? Colors.accent, transform: [{ translateY: motionOff() ? 0 : translateY }] }}
           />
         );
       })}

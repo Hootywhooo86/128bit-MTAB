@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
 import { Group, SectionTitle, SettingsPage, ToggleRow } from '@/components/settings-ui';
@@ -7,6 +7,7 @@ import { Body } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { usePrefs } from '@/lib/prefs';
 import { getAllTrackerLists, invalidateTracker, listPlaces, trackerSignedIn, type TrackerList } from '@/lib/tracker';
+import { PixelSpinner } from '@/components/fx';
 
 const TABS = [
   { id: 'movie', label: 'Movies' },
@@ -67,7 +68,7 @@ export default function TrackerListsSettings() {
       </Group>
       <SectionTitle>Your Tracker lists</SectionTitle>
       {error ? <Body muted>{error}</Body> : null}
-      {!lists && !error ? <ActivityIndicator color={Colors.accent} /> : null}
+      {!lists && !error ? <PixelSpinner size="small" color={Colors.accent} /> : null}
       {lists && !lists.length ? <Body muted>No lists yet. Make one in Tracker (Library → + New list) or from any title here.</Body> : null}
       {lists?.length ? (
         <Group>

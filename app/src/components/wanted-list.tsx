@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Alert, FlatList, Platform, Text, View } from 'react-native';
@@ -102,7 +102,7 @@ export function WantedList({ onCount }: { onCount?: (n: number) => void }) {
       }
       ListEmptyComponent={
         list ? (
-          <EmptyState
+          <EmptyState icon="bookmark-outline"
             title="Nothing wanted yet"
             body="Add a book above, or open a book in Find audiobooks and tap Add to Wanted."
           />

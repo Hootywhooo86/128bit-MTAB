@@ -11,9 +11,9 @@
  */
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, View } from 'react-native';
+import { View } from 'react-native';
 
-import { EmptyState } from '@/components/ui';
+import { EmptyState, PixelLoading } from '@/components/ui';
 import { useColors } from '@/constants/theme';
 import { resumeLastBook, usePlayer } from '@/lib/player';
 import { getLibrary } from '@/lib/storage';
@@ -81,11 +81,11 @@ export default function OpenFromTracker() {
     })().catch((e) => setError(e instanceof Error ? e.message : String(e)));
   }, [p.kind, p.id, p.title, p.poster, p.season, p.episode, p.key, p.play, openBook]);
 
-  if (error) return <EmptyState title="Open from Tracker" body={error} />;
+  if (error) return <EmptyState icon="list" title="Open from Tracker" body={error} />;
   return (
     <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: Colors.background }}>
       <Stack.Screen options={{ title: '' }} />
-      <ActivityIndicator color={Colors.accent} />
+      <PixelLoading label="OPENING…" />
     </View>
   );
 }

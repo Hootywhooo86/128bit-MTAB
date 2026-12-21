@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { useEvent } from 'expo';
 import { router, Stack } from 'expo-router';
 import {
@@ -12,7 +12,7 @@ import {
 import { Image } from 'expo-image';
 import { useKeepAwake } from 'expo-keep-awake';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
+import { AppState, BackHandler, Platform, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { TrackSheet, type SubtitleChoice } from '@/components/track-sheet';
@@ -40,7 +40,7 @@ import { sessionEnd, sessionTick } from '@/lib/sessions';
 import { scrobble } from '@/lib/trakt';
 import { episodeFinished } from '@/lib/trakt-library';
 import { keepNextEpisodes } from '@/lib/keep-next';
-import { PixelBurst } from '@/components/fx';
+import { PixelBurst, PixelSpinner } from '@/components/fx';
 import { rememberFailed, rememberLiked } from '@/lib/stream-memory';
 import { getVideoDownload } from '@/lib/video-downloads';
 import {
@@ -804,7 +804,7 @@ export default function WatchScreen() {
     [],
   );
 
-  if (!item) return <EmptyState title="Nothing to play" />;
+  if (!item) return <EmptyState icon="play" title="Nothing to play" />;
 
   const duration = safeDuration(player);
   const nearEnd =
@@ -843,7 +843,7 @@ export default function WatchScreen() {
             <Image source={{ uri: item.poster }} style={StyleSheet.absoluteFill} contentFit="cover" />
           ) : null}
           <View style={styles.loadingShade} />
-          <ActivityIndicator size="large" color={Colors.accent} />
+          <PixelSpinner size="large" color={Colors.accent} />
           <Text style={styles.loadingTitle} numberOfLines={2}>
             {item.title}
           </Text>
@@ -945,7 +945,7 @@ export default function WatchScreen() {
                 <Text style={styles.nextStatusText}>{next.message}</Text>
               ) : (
                 <>
-                  <ActivityIndicator color="#fff" />
+                  <PixelSpinner size="small" color="#fff" />
                   <Text style={styles.nextStatusText} numberOfLines={1}>
                     {next.status === 'downloading'
                       ? `TorBox is fetching ${next.label} · ${Math.round(next.progress * 100)}%`
@@ -991,7 +991,8 @@ const useStyles = makeStyles((Colors) => ({
     fontFamily: PixelFont,
     fontSize: 22,
     textShadowColor: '#000',
-    textShadowRadius: 6,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 1, // Android draws no shadow at 0
   },
   screen: { flex: 1, backgroundColor: '#000' },
   skipButton: {
@@ -1018,7 +1019,7 @@ const useStyles = makeStyles((Colors) => ({
     paddingHorizontal: Spacing.three,
     paddingBottom: Spacing.two,
   },
-  title: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  title: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   subtitle: { color: '#ddd', fontSize: 12 },
   ccButton: {
     flexDirection: 'row',
@@ -1039,7 +1040,7 @@ const useStyles = makeStyles((Colors) => ({
     paddingHorizontal: 5,
   },
   ccText: { color: '#fff', fontFamily: PixelFont, fontSize: IS_TV ? 18 : 14 },
-  live: { color: Colors.danger, fontWeight: '800', fontSize: 12 },
+  live: { color: Colors.danger, fontSize: 12, fontFamily: PixelFont },
   channelButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1049,14 +1050,14 @@ const useStyles = makeStyles((Colors) => ({
     borderWidth: 2,
     borderColor: '#fff',
   },
-  channelText: { color: '#fff', fontWeight: '800', fontSize: 12 },
+  channelText: { color: '#fff', fontSize: 12, fontFamily: PixelFont },
   errorBox: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
     justifyContent: 'center',
     padding: Spacing.four,
   },
-  errorText: { color: '#fff', fontWeight: '700', fontSize: 16 },
+  errorText: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   loadingArt: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
@@ -1069,7 +1070,7 @@ const useStyles = makeStyles((Colors) => ({
   loadingSub: { color: '#ddd', fontFamily: PixelFont, fontSize: 14, lineHeight: 22 },
   errorDetail: { color: '#aaa', fontSize: 12, marginTop: 6, textAlign: 'center' },
   errorBack: { marginTop: Spacing.three, borderWidth: 2, borderColor: '#fff', paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  errorBackText: { color: '#fff', fontWeight: '700' },
+  errorBackText: { color: '#fff', fontFamily: PixelFont },
   subtitleWrap: {
     position: 'absolute',
     left: Spacing.four,
@@ -1084,9 +1085,10 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.55)',
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 4,
+    borderRadius: 0,
     textShadowColor: '#000',
-    textShadowRadius: 3,
+    textShadowOffset: { width: 2, height: 2 },
+    textShadowRadius: 1, // Android draws no shadow at 0
   },
   nextWrap: { position: 'absolute', right: Spacing.three, bottom: 110, maxWidth: '80%' },
   nextButton: {
@@ -1096,9 +1098,12 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.accent,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    borderRadius: 24,
+    borderRadius: 0,
+    borderWidth: 2,
+    borderColor: '#000',
+    boxShadow: '3px 3px 0px #000000',
   },
-  nextLabel: { color: Colors.accentText, fontWeight: '800', flexShrink: 1 },
+  nextLabel: { color: Colors.accentText, flexShrink: 1, fontFamily: PixelFont },
   nextStatus: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1106,7 +1111,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.75)',
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two + 2,
-    borderRadius: 24,
+    borderRadius: 0,
   },
   nextStatusText: { color: '#fff', fontWeight: '600', flexShrink: 1 },
 }));

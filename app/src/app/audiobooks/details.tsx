@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { Button, Cover, ProgressBar } from '@/components/ui';
 import { TrackerActions } from '@/components/tracker-actions';
@@ -24,6 +24,7 @@ import {
   type WantedInput,
 } from '@/lib/wanted';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type Params = {
   title: string;
@@ -175,7 +176,7 @@ export default function BookDetailsScreen() {
 
       <View style={styles.actions}>
         {entry === undefined ? (
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         ) : !entry?.torbox ? (
           <>
             <Button
@@ -250,7 +251,7 @@ export default function BookDetailsScreen() {
             <Button label="Send it again" loading={busy === 'get'} onPress={get} />
           </>
         ) : (
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         )}
         {error ? <Text style={{ color: Colors.danger, textAlign: 'center' }}>{error}</Text> : null}
       </View>

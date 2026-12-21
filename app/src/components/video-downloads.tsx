@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
@@ -169,7 +169,7 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: Radius.md,
     backgroundColor: Colors.surface,
   },
-  poster: { width: 48, height: 72, borderRadius: 6, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
+  poster: { width: 48, height: 72, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
   title: { color: Colors.text, fontWeight: '600', fontSize: 15 },
   meta: { color: Colors.textSecondary, fontSize: 12 },
   actions: { flexDirection: 'row', gap: Spacing.three },

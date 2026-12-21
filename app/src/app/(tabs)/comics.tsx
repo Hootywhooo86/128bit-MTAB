@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 
 import { ComicFind } from '@/components/comic-find';
 import { ComicTile } from '@/components/comic-tile';
@@ -28,6 +28,7 @@ import { getSuwayomi, listSources, type SuwaSource } from '@/lib/suwayomi';
 import { searchWeebCentral } from '@/lib/weebcentral';
 import { searchWebtoons } from '@/lib/webtoons';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const MANGADEX = 'mangadex';
 const WEBTOONS = 'webtoons';
@@ -195,7 +196,7 @@ export default function ComicsScreen() {
           <View style={{ paddingHorizontal: Spacing.three, gap: Spacing.two }}>
             <Pressable style={styles.importButton} onPress={importFiles} disabled={importing}>
               {importing ? (
-                <ActivityIndicator color={Colors.accent} />
+                <PixelSpinner size="small" color={Colors.accent} />
               ) : (
                 <Text style={styles.importText}>＋ Import CBZ / CBR files from this phone</Text>
               )}
@@ -266,7 +267,7 @@ export default function ComicsScreen() {
           {searchError ? (
             <Body style={{ color: Colors.danger, paddingHorizontal: Spacing.three }}>{searchError}</Body>
           ) : !results ? (
-            <ActivityIndicator color={Colors.accent} />
+            <PixelSpinner size="small" color={Colors.accent} />
           ) : results.length === 0 ? (
             <Body muted style={{ paddingHorizontal: Spacing.three }}>No results.</Body>
           ) : (
@@ -363,7 +364,7 @@ function ListRow({ title, load }: { title: string; load: (page: number) => Promi
       {error ? (
         <Body style={{ color: Colors.danger, paddingHorizontal: Spacing.three }}>{error}</Body>
       ) : !items ? (
-        <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start', marginLeft: Spacing.three }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start', marginLeft: Spacing.three }} />
       ) : (
         <FlatList
           horizontal
@@ -378,7 +379,7 @@ function ListRow({ title, load }: { title: string; load: (page: number) => Promi
           onEndReached={more}
           onEndReachedThreshold={0.5}
           renderItem={({ item }) => <ComicTile comic={item} />}
-          ListFooterComponent={loadingMore ? <ActivityIndicator color={Colors.accent} /> : null}
+          ListFooterComponent={loadingMore ? <PixelSpinner size="small" color={Colors.accent} /> : null}
         />
       )}
     </View>
@@ -399,7 +400,7 @@ const useStyles = makeStyles((Colors) => ({
   chip: {
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
   },
   chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },

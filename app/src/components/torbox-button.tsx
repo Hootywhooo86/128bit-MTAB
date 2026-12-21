@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
 import { useState, useSyncExternalStore } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { bookDownloads, offlineSupported, onBookDownloads, type BookDownload } from '@/lib/downloads';
@@ -9,6 +9,7 @@ import { addMagnet } from '@/lib/torbox';
 import { Pressable } from '@/components/focusable';
 import { canGetTorrents } from '@/lib/torrent-device';
 import { downloadWanted, playable, sendToPhone, type WantedInput } from '@/lib/wanted';
+import { PixelSpinner } from '@/components/fx';
 
 type State = 'idle' | 'sending' | 'sent' | { error: string };
 
@@ -57,7 +58,7 @@ export function TorboxButton({
           onPress={send}
           accessibilityLabel="Send to TorBox">
           {state === 'sending' ? (
-            <ActivityIndicator size="small" color={Colors.accentText} />
+            <PixelSpinner size="small" color={Colors.accentText} />
           ) : (
             <>
               <Ionicons name="cloud-download" size={16} color={Colors.accentText} />
@@ -153,7 +154,7 @@ export function PhoneButton({
           onPress={send}
           accessibilityLabel="Send to TorBox and download to the phone">
           {state === 'sending' ? (
-            <ActivityIndicator size="small" color={Colors.text} />
+            <PixelSpinner size="small" color={Colors.text} />
           ) : (
             <>
               <Ionicons name="download" size={16} color={Colors.text} />

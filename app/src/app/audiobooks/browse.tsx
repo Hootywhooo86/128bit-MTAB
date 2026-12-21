@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, Text, View } from 'react-native';
+import { FlatList, ScrollView, Text, View } from 'react-native';
 
 import { AbbResults } from '@/components/abb-results';
 import { FreeBookResults } from '@/components/free-book-results';
@@ -15,6 +15,7 @@ import { getFeeds, type Feed } from '@/lib/feeds';
 import { getSources, isCatalog } from '@/lib/sources';
 import type { BookPreview, CatalogDef, InstalledAddon } from '@/lib/types';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type Row = {
   key: string;
@@ -140,7 +141,7 @@ export default function BrowseAudiobooksScreen() {
       {submitted ? <FreeBookResults key={`free:${submitted}`} query={submitted} /> : null}
       {submitted ? <SourceResults key={submitted} query={submitted} /> : null}
       {rows.length === 0 && !sourceCount && !catalogCount ? (
-        <EmptyState
+        <EmptyState icon="search"
           title={submitted ? 'Nothing to search' : 'No audiobook addons'}
           body={
             submitted
@@ -186,7 +187,7 @@ function CatalogRow({ addon, catalog, search }: Omit<Row, 'key'>) {
           {error}
         </Body>
       ) : !books ? (
-        <ActivityIndicator
+        <PixelSpinner size="small"
           color={Colors.accent}
           style={{ alignSelf: 'flex-start', marginLeft: Spacing.three }}
         />

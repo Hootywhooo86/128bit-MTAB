@@ -11,7 +11,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useEffect, useMemo, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 
-import { PixelFontBold, useColors } from '@/constants/theme';
+import { Pixel, PixelFontBold, useColors } from '@/constants/theme';
 import { BootSplash, FxOverlay } from '@/components/fx';
 import { HAS_BOOKS, IS_TV } from '@/constants/tv';
 import { syncHistoryToTracker } from '@/lib/tracker-sync';
@@ -241,6 +241,9 @@ function AppNavigator() {
     [Colors],
   );
 
+  const noRule = { backgroundColor: Colors.background };
+  const headerRule = { ...noRule, borderTopWidth: Pixel.border, borderTopColor: Colors.border };
+
   // The player reads saved preferences (default speed), so it starts once they're loaded.
   if (!loaded) return null;
 
@@ -257,12 +260,14 @@ function AppNavigator() {
             headerShadowVisible: false,
             headerStyle: { backgroundColor: Colors.background },
             headerTitleStyle: { fontFamily: PixelFontBold, fontSize: 22 },
-            contentStyle: { backgroundColor: Colors.background },
+            // A pixel chevron for Back, and a 2px pixel rule where the header meets the page.
+            headerBackIcon: { type: 'image', source: require('../../assets/images/pixel-back.png') },
+            contentStyle: headerRule,
           }}>
-          <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
+          <Stack.Screen name="(tabs)" options={{ headerShown: false, contentStyle: noRule }} />
           <Stack.Screen
             name="title"
-            options={{ title: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' } }}
+            options={{ title: '', headerTransparent: true, headerStyle: { backgroundColor: 'transparent' }, contentStyle: noRule }}
           />
           <Stack.Screen name="streams" options={{ title: '' }} />
           <Stack.Screen
@@ -271,13 +276,14 @@ function AppNavigator() {
               headerShown: false,
               presentation: 'fullScreenModal',
               orientation: 'all',
+              contentStyle: noRule,
             }}
           />
-          <Stack.Screen name="car" options={{ headerShown: false, orientation: 'all' }} />
+          <Stack.Screen name="car" options={{ headerShown: false, orientation: 'all', contentStyle: noRule }} />
           <Stack.Screen name="comics/[id]" options={{ title: '' }} />
           <Stack.Screen
             name="comics/read"
-            options={{ headerShown: false, presentation: 'fullScreenModal', orientation: 'all' }}
+            options={{ headerShown: false, presentation: 'fullScreenModal', orientation: 'all', contentStyle: noRule }}
           />
           <Stack.Screen name="trakt" options={{ title: 'Trakt library' }} />
           <Stack.Screen name="tracker" options={{ title: '128bit Tracker' }} />

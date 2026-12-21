@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { LinearGradient } from 'expo-linear-gradient';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Text, TextInput } from 'react-native';
+import { Linking, Text, TextInput } from 'react-native';
 
 import { syncHistoryToTracker } from '@/lib/tracker-sync';
 import { Group, Row, SectionTitle, SettingsPage, ToggleRow } from '@/components/settings-ui';
@@ -22,6 +22,7 @@ import {
   type DeviceCode,
 } from '@/lib/trakt';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 export default function TrackingSettings() {
   const styles = useStyles();
@@ -146,7 +147,7 @@ export default function TrackingSettings() {
         style={styles.trakt}>
         <Text style={styles.traktLogo}>trakt</Text>
         {connected === null ? (
-          <ActivityIndicator color="#fff" style={{ alignSelf: 'flex-start' }} />
+          <PixelSpinner size="small" color="#fff" style={{ alignSelf: 'flex-start' }} />
         ) : connected ? (
           <>
             <Text style={styles.traktStatus}>Connected{username ? ` as ${username}` : ''}</Text>
@@ -170,7 +171,7 @@ export default function TrackingSettings() {
               It’s been copied. Go to {code.verification_url.replace(/^https?:\/\//, '')} and
               approve 128bit. This page updates by itself.
             </Text>
-            <ActivityIndicator color="#fff" style={{ alignSelf: 'flex-start' }} />
+            <PixelSpinner size="small" color="#fff" style={{ alignSelf: 'flex-start' }} />
           </>
         ) : (
           <>
@@ -259,7 +260,7 @@ export default function TrackingSettings() {
 
 const useStyles = makeStyles(() => ({
   trakt: {
-    borderRadius: 28,
+    borderRadius: 0,
     padding: Spacing.four,
     gap: Spacing.two,
     marginTop: Spacing.two,

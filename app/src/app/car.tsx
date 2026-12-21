@@ -1,12 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router, Stack } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import { type ComponentProps } from 'react';
-import { ActivityIndicator, Animated, Text, View, useWindowDimensions } from 'react-native';
+import { Animated, Text, View, useWindowDimensions } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Pressable } from '@/components/focusable';
-import { useBounce } from '@/components/fx';
+import { useBounce, PixelSpinner } from '@/components/fx';
 import { EmptyState, formatTime } from '@/components/ui';
 import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { usePlayer } from '@/lib/player';
@@ -26,7 +26,7 @@ export default function CarMode() {
   const wide = width > height;
   const playBounce = useBounce();
 
-  if (!p.book) return <EmptyState title="Nothing playing" body="Pick a book from Audiobooks." />;
+  if (!p.book) return <EmptyState icon="headset-outline" title="Nothing playing" body="Pick a book from Audiobooks." />;
   const chapter = p.mark?.title ?? p.book.chapters[p.chapterIndex]?.title;
   const left = Math.max(0, (p.mark ? (p.book.chapters[p.chapterIndex]?.marks?.[p.mark.index + 1]?.start ?? p.duration) : p.duration) - p.position);
 
@@ -40,7 +40,7 @@ export default function CarMode() {
       }}
       label={p.playing ? 'Pause' : 'Play'}>
       {p.loading ? (
-        <ActivityIndicator size="large" color={Colors.accentText} />
+        <PixelSpinner size="large" color={Colors.accentText} />
       ) : (
         <Ionicons name={p.playing ? 'pause' : 'play'} size={wide ? 120 : 140} color={Colors.accentText} />
       )}

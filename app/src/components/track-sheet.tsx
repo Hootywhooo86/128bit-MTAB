@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import type { AudioTrack, SubtitleTrack } from 'expo-video';
 import type { ReactNode } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
@@ -194,7 +194,7 @@ const useStyles = makeStyles((Colors) => ({
   handle: {
     width: 40,
     height: 4,
-    borderRadius: 2,
+    borderRadius: 0,
     backgroundColor: Colors.border,
     alignSelf: 'center',
     marginTop: Spacing.two,

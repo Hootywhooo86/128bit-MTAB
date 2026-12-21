@@ -1,10 +1,9 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
-  ActivityIndicator,
   Animated,
   Alert,
   FlatList,
@@ -15,9 +14,9 @@ import {
 } from 'react-native';
 
 import { CalendarRow } from '@/components/calendar';
-import { FadeIn, PosterSkeletons, usePressScale } from '@/components/fx';
-import { Body, Button, EmptyState, Heading, Input, ProgressBar } from '@/components/ui';
-import { PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
+import { FadeIn, PosterSkeletons, usePressScale, PixelSpinner } from '@/components/fx';
+import { Body, Button, EmptyState, Heading, Input, Notches, ProgressBar } from '@/components/ui';
+import { Pixel, PosterSize, Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
 import { fetchMetas, isBrowsable, supportsSearch, catalogTab } from '@/lib/addons';
 import { useAddons } from '@/lib/hooks';
 import { searchAnilist } from '@/lib/anilist';
@@ -80,7 +79,7 @@ export function VideoBrowse({ type, noun }: Props) {
   if (loaded && !addons.some((a) => a.manifest.catalogs.some((c) => [type, 'all'].includes(catalogTab(a, c))))) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="apps-outline"
           title={`No ${noun} yet`}
           body={
             type === 'anime'
@@ -130,7 +129,7 @@ export function VideoBrowse({ type, noun }: Props) {
           {!submitted ? <TraktRows type={type} /> : null}
 
           {submitted && rows.length === 0 && !animeSearch ? (
-            <EmptyState title="Nothing to search" body={`None of your addons can search ${noun}.`} />
+            <EmptyState icon="search" title="Nothing to search" body={`None of your addons can search ${noun}.`} />
           ) : null}
           {submitted && type !== 'anime' ? <TraktSearchRow type={type} query={submitted} /> : null}
           {animeSearch ? (
@@ -257,7 +256,7 @@ export function ContinueWatchingRow({ type }: { type?: string }) {
               ) : null}
               {starting === item.key ? (
                 <View style={[StyleSheet.absoluteFill, styles.starting]}>
-                  <ActivityIndicator color={Colors.accent} />
+                  <PixelSpinner size="small" color={Colors.accent} />
                 </View>
               ) : null}
             </View>
@@ -519,6 +518,7 @@ export function PosterTile({
             {meta.name}
           </Text>
         )}
+        <Notches />
       </Animated.View>
       <Text numberOfLines={1} style={styles.tileTitle}>
         {meta.name}
@@ -538,7 +538,10 @@ const useStyles = makeStyles((Colors) => ({
     height: PosterSize.height,
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
+    // A framed pixel poster: 2px edge, hard drop shadow, notched corners.
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
     alignItems: 'center',
     justifyContent: 'center',
   },

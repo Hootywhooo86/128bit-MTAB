@@ -1,12 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { ActivityIndicator, Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { useTraktConnected } from '@/components/trakt-actions';
 import { Button, EmptyState, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { formatDuration } from '@/lib/stats';
 import {
   createList,
@@ -40,6 +40,7 @@ import {
   type TraktStats,
 } from '@/lib/trakt-library';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type Section =
   | 'upnext'
@@ -194,7 +195,7 @@ export default function TraktScreen() {
 
   if (!connected) {
     return (
-      <EmptyState title="Connect Trakt" body="Sign in to Trakt in Settings → Tracking to see your library here.">
+      <EmptyState icon="link" title="Connect Trakt" body="Sign in to Trakt in Settings → Tracking to see your library here.">
         <Button label="Open Tracking" onPress={() => router.push('/settings/tracking')} />
       </EmptyState>
     );
@@ -229,10 +230,10 @@ export default function TraktScreen() {
       {error ? <Text style={[styles.muted, { color: Colors.danger, padding: Spacing.three }]}>{error}</Text> : null}
 
       {section === 'stats' ? (
-        stats ? <StatsView stats={stats} /> : <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.five }} />
+        stats ? <StatsView stats={stats} /> : <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.five }} />
       ) : section === 'lists' && !openList ? (
         <ScrollView contentContainerStyle={{ padding: Spacing.three, gap: Spacing.two }}>
-          {!lists ? <ActivityIndicator color={Colors.accent} /> : null}
+          {!lists ? <PixelSpinner size="small" color={Colors.accent} /> : null}
           {lists?.map((l) => (
             <Pressable key={l.id} style={styles.row} onPress={() => setOpenList(l)} onLongPress={() => confirm(`Delete the list “${l.name}”?`, () => deleteList(l.id).then(() => setRound(round + 1)))}>
               <Ionicons name="list" size={24} color={Colors.accent} />
@@ -272,7 +273,7 @@ export default function TraktScreen() {
             ) : null
           }
           ListEmptyComponent={
-            rows ? <Text style={styles.muted}>Nothing here.</Text> : <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.four }} />
+            rows ? <Text style={styles.muted}>Nothing here.</Text> : <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.four }} />
           }
           renderItem={({ item: r }) => <ItemRow row={r} onDone={() => setRound(round + 1)} />}
         />
@@ -322,7 +323,7 @@ function ItemRow({ row, onDone }: { row: Row; onDone: () => void }) {
             setBusy(false);
             onDone();
           }}>
-          {busy ? <ActivityIndicator size="small" color={Colors.accent} /> : <Ionicons name={row.action.icon} size={22} color={Colors.accent} />}
+          {busy ? <PixelSpinner size="small" color={Colors.accent} /> : <Ionicons name={row.action.icon} size={22} color={Colors.accent} />}
         </Pressable>
       ) : null}
     </Pressable>
@@ -356,9 +357,9 @@ function StatsView({ stats }: { stats: TraktStats }) {
 const useStyles = makeStyles((Colors) => ({
   screen: { flex: 1, backgroundColor: Colors.background },
   chips: { gap: Spacing.two, paddingHorizontal: Spacing.three, paddingVertical: Spacing.two },
-  chip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 999, backgroundColor: Colors.surfaceRaised },
+  chip: { paddingHorizontal: Spacing.three, paddingVertical: Spacing.two, borderRadius: 0, backgroundColor: Colors.surfaceRaised },
   chipOn: { backgroundColor: Colors.accent },
-  chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },
+  chipText: { color: Colors.text, fontSize: 13, fontFamily: PixelFont },
   segment: {
     flexDirection: 'row',
     marginHorizontal: Spacing.three,
@@ -375,7 +376,7 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: Radius.md,
     backgroundColor: Colors.surface,
   },
-  poster: { width: 46, height: 68, borderRadius: 6, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
+  poster: { width: 46, height: 68, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
   title: { color: Colors.text, fontWeight: '600', fontSize: 15 },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   tiles: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, padding: Spacing.three },
@@ -386,5 +387,5 @@ const useStyles = makeStyles((Colors) => ({
     padding: Spacing.three,
     gap: 4,
   },
-  tileValue: { color: Colors.text, fontSize: 22, fontWeight: '800' },
+  tileValue: { color: Colors.text, fontSize: 22, fontFamily: PixelFontBold },
 }));

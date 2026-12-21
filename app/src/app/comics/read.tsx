@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useKeepAwake } from 'expo-keep-awake';
 import { router, useLocalSearchParams } from 'expo-router';
@@ -6,7 +6,6 @@ import { StatusBar } from 'expo-status-bar';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   type NativeScrollEvent,
   type NativeSyntheticEvent,
@@ -17,7 +16,7 @@ import {
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { knownChapters, rememberChapters } from '@/lib/comic-session';
 import {
   chapterLabel,
@@ -33,6 +32,7 @@ import {
 import { usePrefs } from '@/lib/prefs';
 import { addChapterRead } from '@/lib/stats';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const MODES = ['vertical', 'rtl', 'ltr'] as const;
 
@@ -249,7 +249,7 @@ export default function ReaderScreen() {
         </View>
       ) : !pages ? (
         <View style={styles.center}>
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         </View>
       ) : (
         spread ? (
@@ -402,7 +402,7 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: 'rgba(0,0,0,0.78)',
   },
   bottom: { bottom: 0, justifyContent: 'space-between' },
-  barTitle: { color: '#fff', fontWeight: '800', fontSize: 16 },
+  barTitle: { color: '#fff', fontSize: 16, fontFamily: PixelFont },
   barSub: { color: 'rgba(255,255,255,0.7)', fontSize: 12 },
   modeButton: {
     paddingHorizontal: Spacing.three,
@@ -420,5 +420,5 @@ const useStyles = makeStyles((Colors) => ({
     paddingVertical: Spacing.three,
     borderRadius: Radius.lg,
   },
-  nextText: { color: Colors.accentText, fontWeight: '800' },
+  nextText: { color: Colors.accentText, fontFamily: PixelFont },
 }));

@@ -2,7 +2,6 @@ import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   ScrollView,
   StyleSheet,
@@ -11,13 +10,14 @@ import {
 } from 'react-native';
 
 import { Body, Button, EmptyState, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { CHANNEL_TYPES, SPORT_TYPES, fetchMetas, isBrowsable } from '@/lib/addons';
 import { fetchPlaylist, getPlaylists } from '@/lib/m3u';
 import { getActiveAddons } from '@/lib/storage';
 import { setNowWatching } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
 import { IS_TV } from '@/constants/tv';
+import { PixelSpinner } from '@/components/fx';
 
 type Row = {
   id: string;
@@ -156,7 +156,7 @@ export default function LiveScreen() {
   if (!channels) {
     return (
       <View style={[styles.screen, styles.center]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }
@@ -164,7 +164,7 @@ export default function LiveScreen() {
   if (channels.length === 0) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="tv-outline"
           title="No channels yet"
           body="Add an M3U playlist from your TV provider, or install an addon with TV channels or live sports.">
           <Button label="Add a playlist or addon" onPress={() => router.push('/addons')} />
@@ -290,8 +290,8 @@ const useStyles = makeStyles((Colors) => ({
     borderRadius: Radius.lg,
   },
   segmentActive: { backgroundColor: Colors.accent },
-  segmentText: { color: Colors.text, fontWeight: '700' },
-  chipText: { color: Colors.text, fontWeight: '700', fontSize: 13 },
+  segmentText: { color: Colors.text, fontFamily: PixelFont },
+  chipText: { color: Colors.text, fontSize: 13, fontFamily: PixelFont },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

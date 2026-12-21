@@ -1,12 +1,13 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { ActivityIndicator, FlatList, RefreshControl, Text, View } from 'react-native';
+import { FlatList, RefreshControl, Text, View } from 'react-native';
 
 import { Button, Cover, EmptyState, ProgressBar, formatBytes } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
 import { listAudioItems, type TorboxItem } from '@/lib/torbox';
 import { Pressable } from '@/components/focusable';
 import { canGetTorrents } from '@/lib/torrent-device';
+import { PixelSpinner } from '@/components/fx';
 
 /** Everything with audio files in the user's TorBox account. */
 export default function TorboxCloudScreen() {
@@ -40,7 +41,7 @@ export default function TorboxCloudScreen() {
   if (needsKey) {
     return (
       <View style={styles.screen}>
-        <EmptyState
+        <EmptyState icon="link"
           title="Connect TorBox"
           body="Add your TorBox API key to see your cloud audiobooks.">
           <Button label="Open Settings" onPress={() => router.push('/settings/integrations')} />
@@ -48,11 +49,11 @@ export default function TorboxCloudScreen() {
       </View>
     );
   }
-  if (error) return <EmptyState title="Couldn’t reach TorBox" body={error} />;
+  if (error) return <EmptyState icon="information-circle" title="Couldn’t reach TorBox" body={error} />;
   if (!items) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelSpinner size="small" color={Colors.accent} />
       </View>
     );
   }
@@ -74,7 +75,7 @@ export default function TorboxCloudScreen() {
           }}
         />
       }
-      ListEmptyComponent={<EmptyState title="No audiobooks in your TorBox yet" />}
+      ListEmptyComponent={<EmptyState icon="cloud-outline" title="No audiobooks in your TorBox yet" />}
       renderItem={({ item }) => (
         <Pressable
           style={styles.row}

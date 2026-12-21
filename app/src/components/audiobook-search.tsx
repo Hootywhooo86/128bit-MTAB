@@ -1,8 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState, type ComponentProps } from 'react';
 import {
-  ActivityIndicator,
   FlatList,
   Keyboard,
   Text,
@@ -11,7 +10,7 @@ import {
 } from 'react-native';
 
 import { Cover } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   addRecentSearch,
   clearRecentSearches,
@@ -24,6 +23,7 @@ import {
 } from '@/lib/audible';
 import { getWanted, wantedId } from '@/lib/wanted';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const MODES: { id: SearchMode; label: string; icon: ComponentProps<typeof Ionicons>['name'] }[] = [
   { id: 'title', label: 'Title', icon: 'book-outline' },
@@ -165,7 +165,7 @@ export function AudiobookSearch({ onActive }: { onActive: (active: boolean) => v
           ) : error ? (
             <Text style={[styles.muted, { color: Colors.danger, padding: Spacing.three }]}>{error}</Text>
           ) : !results ? (
-            <ActivityIndicator color={Colors.accent} style={{ marginTop: Spacing.four }} />
+            <PixelSpinner size="small" color={Colors.accent} style={{ marginTop: Spacing.four }} />
           ) : (
             <FlatList
               data={results}
@@ -258,14 +258,14 @@ const useStyles = makeStyles((Colors) => ({
     gap: 5,
     paddingHorizontal: 12,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: 0,
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,
   },
   chipOn: { backgroundColor: Colors.accent, borderColor: Colors.accent },
-  chipText: { color: Colors.textSecondary, fontWeight: '700' },
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '700' },
+  chipText: { color: Colors.textSecondary, fontFamily: PixelFont },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   muted: { color: Colors.textSecondary, fontSize: 13 },
   recent: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   recentChip: {
@@ -274,7 +274,7 @@ const useStyles = makeStyles((Colors) => ({
     gap: Spacing.two,
     paddingHorizontal: Spacing.three,
     paddingVertical: Spacing.two,
-    borderRadius: 999,
+    borderRadius: 0,
     backgroundColor: Colors.surface,
     borderWidth: 1,
     borderColor: Colors.border,

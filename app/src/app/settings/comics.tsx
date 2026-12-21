@@ -1,7 +1,7 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { ChoiceRow, Group, SectionTitle, SettingsPage, ToggleRow } from '@/components/settings-ui';
 import { Button, Input } from '@/components/ui';
@@ -25,6 +25,7 @@ import {
   type Extension,
 } from '@/lib/suwayomi';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 type Filter = 'installed' | 'available' | 'updates';
 const SHOW_MAX = 80;
@@ -150,7 +151,7 @@ export default function ComicsSettings() {
       <SectionTitle>Suwayomi server</SectionTitle>
       <View style={styles.card}>
         {server === undefined ? (
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         ) : server ? (
           <>
             <Text style={{ color: Colors.success }}>Connected{version ? ` · ${version}` : ''}</Text>
@@ -266,7 +267,7 @@ export default function ComicsSettings() {
               </Pressable>
             </View>
             <Input placeholder="Search extensions" value={query} onChangeText={setQuery} />
-            {!exts ? <ActivityIndicator color={Colors.accent} /> : null}
+            {!exts ? <PixelSpinner size="small" color={Colors.accent} /> : null}
             {exts && shown.length === 0 ? (
               <Text style={styles.small}>
                 {filter === 'installed' ? 'No extensions installed yet. Open Available.' : 'Nothing here.'}
@@ -289,7 +290,7 @@ export default function ComicsSettings() {
                   </Text>
                 </View>
                 {busy?.endsWith(`:${e.pkgName}`) ? (
-                  <ActivityIndicator color={Colors.accent} />
+                  <PixelSpinner size="small" color={Colors.accent} />
                 ) : e.isInstalled ? (
                   <View style={{ flexDirection: 'row', gap: Spacing.three }}>
                     {e.hasUpdate ? (
@@ -358,7 +359,7 @@ const useStyles = makeStyles((Colors) => ({
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   small: { color: Colors.textSecondary, fontSize: 12 },
   row: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  icon: { width: 36, height: 36, borderRadius: 8, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
+  icon: { width: 36, height: 36, borderRadius: 0, overflow: 'hidden', backgroundColor: Colors.surfaceRaised },
   name: { color: Colors.text, fontWeight: '600', fontSize: 15 },
   action: { color: Colors.accent, fontWeight: '800' },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },

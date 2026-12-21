@@ -1,13 +1,14 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Heading } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
 import { getRatings, type Rating } from '@/lib/mdblist';
 import { enrich, imdbIdFor, type Enrichment, type Similar } from '@/lib/tmdb';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** TMDB details for a title, loaded once per screen; null when TMDB isn't set up. */
 export function useEnrichment(id: string, type: string) {
@@ -136,7 +137,7 @@ export function MoreLikeThis({ items }: { items: Similar[] }) {
           <Pressable key={`${s.kind}:${s.tmdbId}`} style={{ width: 110, gap: 4 }} onPress={() => open(s)}>
             <View style={styles.poster}>
               {s.poster ? <Image source={{ uri: s.poster }} style={StyleSheet.absoluteFill} contentFit="cover" /> : null}
-              {opening === s.tmdbId ? <ActivityIndicator color={Colors.accent} /> : null}
+              {opening === s.tmdbId ? <PixelSpinner size="small" color={Colors.accent} /> : null}
             </View>
             <Text style={styles.personName} numberOfLines={2}>
               {s.title}
@@ -175,7 +176,7 @@ const useStyles = makeStyles((Colors) => ({
   photo: {
     width: 72,
     height: 72,
-    borderRadius: 36,
+    borderRadius: 0,
     overflow: 'hidden',
     backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',

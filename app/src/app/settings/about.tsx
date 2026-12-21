@@ -5,7 +5,8 @@ import { Linking, Text, View } from 'react-native';
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { UpdateCard } from '@/components/update-card';
 import { BUILD } from '@/lib/app-update';
-import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { Pixel, PixelFont, PixelFontBold, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { Notches } from '@/components/ui';
 
 const SOURCES = [
   {
@@ -50,13 +51,20 @@ export default function AboutSettings() {
   const Colors = useColors();
   return (
     <SettingsPage>
-      <View style={{ alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.three }}>
-        <Image
-          source={require('../../../assets/images/icon.png')}
-          style={{ width: 112, height: 112 }}
-          contentFit="contain"
-        />
-        <Text style={{ color: Colors.accent, fontFamily: PixelFont, fontSize: 25 }}>128BITPLAY</Text>
+      <View style={{ alignItems: 'center', gap: Spacing.three, paddingVertical: Spacing.three }}>
+        {/* The pixel "P" logo on a framed cartridge plate. */}
+        <View style={styles.logoPlate}>
+          <Image
+            source={require('../../../assets/images/splash-icon.png')}
+            style={{ width: 112, height: 112 }}
+            contentFit="contain"
+          />
+          <Notches />
+        </View>
+        <Text style={{ color: Colors.accent, fontFamily: PixelFontBold, fontSize: 26, letterSpacing: 2 }}>128BITPLAY</Text>
+        <Text style={{ color: Colors.textSecondary, fontFamily: PixelFont, fontSize: 13, letterSpacing: 1 }}>
+          PRESS START
+        </Text>
       </View>
       <SectionTitle>App</SectionTitle>
       <Group>
@@ -95,4 +103,11 @@ export default function AboutSettings() {
 
 const useStyles = makeStyles((Colors) => ({
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 22 },
+  logoPlate: {
+    padding: Spacing.three,
+    backgroundColor: Colors.surface,
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
+  },
 }));

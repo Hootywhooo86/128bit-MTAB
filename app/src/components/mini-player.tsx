@@ -1,11 +1,12 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { Cover } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
 import { usePlayer } from '@/lib/player';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** Sits above the tab bar whenever an audiobook is loaded. */
 export function MiniPlayer() {
@@ -38,7 +39,7 @@ export function MiniPlayer() {
           onPress={toggle}
           accessibilityLabel={playing ? 'Pause' : 'Play'}>
           {loading ? (
-            <ActivityIndicator color={Colors.accentText} />
+            <PixelSpinner size="small" color={Colors.accentText} />
           ) : (
             <Ionicons
               name={playing ? 'pause' : 'play'}
@@ -73,7 +74,7 @@ const useStyles = makeStyles((Colors) => ({
   play: {
     width: 48,
     height: 48,
-    borderRadius: 24,
+    borderRadius: 0,
     backgroundColor: Colors.accent,
     alignItems: 'center',
     justifyContent: 'center',

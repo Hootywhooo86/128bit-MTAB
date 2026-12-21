@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { useState } from 'react';
 import { Platform, Text, View } from 'react-native';
 
@@ -140,22 +140,22 @@ const HUES = [
 
 const useStyles = makeStyles((Colors) => ({
   custom: { flexDirection: 'row', alignItems: 'center', gap: Spacing.three },
-  preview: { width: 44, height: 44, borderRadius: 22 },
+  preview: { width: 44, height: 44, borderRadius: 0, borderWidth: 2, borderColor: '#000', boxShadow: '3px 3px 0px #000000' },
   hues: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, marginTop: Spacing.three },
-  hue: { width: 36, height: 36, borderRadius: 18 },
+  hue: { width: 36, height: 36, borderRadius: 0, borderWidth: 2, borderColor: 'rgba(0,0,0,0.45)' },
   hint: { color: Colors.textSecondary, fontSize: 12, marginTop: Spacing.two },
   grid: {
     flexDirection: 'row',
     flexWrap: 'wrap',
     backgroundColor: Colors.surface,
-    borderRadius: 20,
+    borderRadius: 0,
     paddingVertical: Spacing.four,
     rowGap: Spacing.four,
   },
   swatchCell: { width: '33.33%', alignItems: 'center', gap: 6 },
   ring: {
     padding: 4,
-    borderRadius: 18,
+    borderRadius: 0,
     borderWidth: 2,
     borderColor: 'transparent',
   },
@@ -163,7 +163,10 @@ const useStyles = makeStyles((Colors) => ({
   swatch: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: 0,
+    borderWidth: 2,
+    borderColor: 'rgba(0,0,0,0.45)',
+    boxShadow: '3px 3px 0px #000000',
     alignItems: 'center',
     justifyContent: 'center',
   },
@@ -173,5 +176,5 @@ const useStyles = makeStyles((Colors) => ({
     letterSpacing: 0.5,
   },
   swatchLabelSelected: { color: Colors.text, fontWeight: '800' },
-  underline: { width: 40, height: 3, borderRadius: 2 },
+  underline: { width: 40, height: 3, borderRadius: 0 },
 }));

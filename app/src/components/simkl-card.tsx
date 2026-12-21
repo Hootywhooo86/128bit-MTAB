@@ -1,10 +1,10 @@
 import * as Clipboard from 'expo-clipboard';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Text, View } from 'react-native';
+import { Linking, Text, View } from 'react-native';
 
 import { Button, Input } from '@/components/ui';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   disconnectSimkl,
   pollSimklPin,
@@ -16,6 +16,7 @@ import {
   type SimklPin,
 } from '@/lib/simkl';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** Connect Simkl: Client ID → PIN code on simkl.com → scrobbling. */
 export function SimklCard() {
@@ -100,7 +101,7 @@ export function SimklCard() {
     <View style={styles.card}>
       <Text style={styles.logo}>simkl</Text>
       {configured === null ? (
-        <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+        <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
       ) : connected ? (
         <>
           <Text style={{ color: Colors.success }}>Connected{user ? ` as ${user}` : ''}</Text>
@@ -125,7 +126,7 @@ export function SimklCard() {
             It’s been copied, and Simkl opened in your browser (code filled in for new apps).
             Approve 128bit there; this updates by itself.
           </Text>
-          <ActivityIndicator color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
+          <PixelSpinner size="small" color={Colors.accent} style={{ alignSelf: 'flex-start' }} />
         </>
       ) : configured && !editing ? (
         <>
@@ -172,8 +173,8 @@ const useStyles = makeStyles((Colors) => ({
     gap: Spacing.three,
   },
   logo: { color: Colors.text, fontSize: 34, fontWeight: '900', letterSpacing: -1 },
-  status: { color: Colors.text, fontSize: 18, fontWeight: '700' },
-  code: { color: Colors.text, fontSize: 34, fontWeight: '900', letterSpacing: 6 },
+  status: { color: Colors.text, fontSize: 18, fontFamily: PixelFont },
+  code: { color: Colors.text, fontSize: 34, letterSpacing: 6, fontFamily: PixelFontBold },
   body: { color: Colors.textSecondary, fontSize: 15, lineHeight: 21 },
   link: { color: Colors.accent, fontWeight: '700', fontSize: 15 },
 }));

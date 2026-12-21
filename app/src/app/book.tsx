@@ -1,6 +1,6 @@
 import { Stack, useLocalSearchParams } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
 import { PlayableActions } from '@/components/playable-actions';
 import { TrackerActions } from '@/components/tracker-actions';
@@ -20,6 +20,7 @@ import { checkTorbox, resolveSource, type ResolveResult } from '@/lib/resolve';
 import { getAddons } from '@/lib/storage';
 import type { BookDetail, Source } from '@/lib/types';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 const POLL_MS = 5000;
 
@@ -95,9 +96,9 @@ export default function BookScreen() {
       <View style={styles.center}>
         <Stack.Screen options={{ title: '' }} />
         {error ? (
-          <EmptyState title="Couldn't load this book" body={error} />
+          <EmptyState icon="information-circle" title="Couldn't load this book" body={error} />
         ) : (
-          <ActivityIndicator color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
         )}
       </View>
     );
@@ -149,7 +150,7 @@ export default function BookScreen() {
                       {[describeSource(s), formatBytes(s.size)].filter(Boolean).join(' · ')}
                     </Body>
                   </View>
-                  {resolving === i ? <ActivityIndicator color={Colors.accent} /> : null}
+                  {resolving === i ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 </View>
               </Card>
             </Pressable>

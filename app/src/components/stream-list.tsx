@@ -1,7 +1,6 @@
 import { router } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   Linking,
   Platform,
@@ -327,7 +326,7 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
       ) : null}
       {pending.length ? (
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: Spacing.two }}>
-          <ActivityIndicator size="small" color={Colors.accent} />
+          <PixelSpinner size="small" color={Colors.accent} />
           <Body muted style={{ fontSize: 12 }}>
             Still asking{' '}
             {pending.map((p) => p.name).join(', ')}
@@ -408,7 +407,7 @@ export function StreamList({ type, id, title, subtitle, poster, link }: Props) {
                       {s.externalUrl ? <Badge label="Opens outside" /> : null}
                     </View>
                   </View>
-                  {busy === key ? <ActivityIndicator color={Colors.accent} /> : null}
+                  {busy === key ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 </Pressable>
               );
             })}
@@ -446,7 +445,7 @@ const useStyles = makeStyles((Colors) => ({
   badge: {
     paddingHorizontal: 8,
     paddingVertical: 2,
-    borderRadius: 6,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
   },
   badgeText: { color: Colors.textSecondary, fontSize: 11, fontWeight: '600' },

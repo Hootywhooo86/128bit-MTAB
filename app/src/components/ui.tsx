@@ -1,7 +1,6 @@
 import { Image } from 'expo-image';
-import type { ReactNode, Ref } from 'react';
+import { useEffect, useState, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator,
   StyleSheet,
   Text,
   TextInput,
@@ -16,7 +15,8 @@ import {
 import { Pixel, PixelFont, PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { useCover } from '@/lib/covers';
 import { Pressable } from '@/components/focusable';
-import { TypeOn } from '@/components/fx';
+import { PixelSpinner, TypeOn, motionOff } from '@/components/fx';
+import PixelIcon, { type PixelIconName } from '@/components/pixel-icons';
 
 export function Title({ style, ...rest }: TextProps) {
   const styles = useStyles();
@@ -26,6 +26,18 @@ export function Title({ style, ...rest }: TextProps) {
 export function Heading({ style, ...rest }: TextProps) {
   const styles = useStyles();
   return <Text style={[styles.heading, style]} {...rest} />;
+}
+
+/** Small pixel-font label: chips, captions, counts, sheet sub-headings. Muted by default. */
+export function Label({ style, strong, ...rest }: TextProps & { strong?: boolean }) {
+  const styles = useStyles();
+  return <Text style={[styles.label, strong && styles.labelStrong, style]} {...rest} />;
+}
+
+/** A big pixel-font number (stats tiles, counters). */
+export function Stat({ style, ...rest }: TextProps) {
+  const styles = useStyles();
+  return <Text style={[styles.stat, style]} {...rest} />;
 }
 
 export function Body({ style, muted, ...rest }: TextProps & { muted?: boolean }) {
@@ -66,7 +78,7 @@ export function Button({
       ]}
       {...rest}>
       {loading ? (
-        <ActivityIndicator color={variant === 'primary' ? Colors.accentText : Colors.text} />
+        <PixelSpinner size="small" color={variant === 'primary' ? Colors.accentText : Colors.text} />
       ) : (
         <Text
           style={[
@@ -84,14 +96,56 @@ export function Button({
 export function Input(props: TextInputProps & { ref?: Ref<TextInput> }) {
   const Colors = useColors();
   const styles = useStyles();
+  const [focused, setFocused] = useState(false);
   return (
     <TextInput
       placeholderTextColor={Colors.textSecondary}
       autoCapitalize="none"
       autoCorrect={false}
       {...props}
-      style={[styles.input, props.style]}
+      onFocus={(e) => {
+        setFocused(true);
+        props.onFocus?.(e);
+      }}
+      onBlur={(e) => {
+        setFocused(false);
+        props.onBlur?.(e);
+      }}
+      style={[styles.input, focused && styles.inputFocused, props.style]}
     />
+  );
+}
+
+/** An 8-bit on/off switch: a square knob that snaps across a bevelled track. */
+export function PixelToggle({
+  value,
+  onValueChange,
+  disabled,
+  accessibilityLabel,
+}: {
+  value: boolean;
+  onValueChange: (v: boolean) => void;
+  disabled?: boolean;
+  accessibilityLabel?: string;
+}) {
+  const Colors = useColors();
+  const styles = useStyles();
+  return (
+    <Pressable
+      accessibilityRole="switch"
+      accessibilityState={{ checked: value, disabled }}
+      accessibilityLabel={accessibilityLabel}
+      disabled={disabled}
+      hitSlop={8}
+      onPress={() => onValueChange(!value)}
+      style={[styles.toggle, value && { backgroundColor: Colors.accent, borderColor: Colors.text }, disabled && { opacity: 0.5 }]}>
+      <View style={[styles.toggleKnob, value ? styles.toggleKnobOn : styles.toggleKnobOff]}>
+        <View style={styles.toggleKnobShine} />
+      </View>
+      <Text style={[styles.toggleText, value ? { left: 6, color: Colors.accentText } : { right: 5 }]}>
+        {value ? 'ON' : 'OFF'}
+      </Text>
+    </Pressable>
   );
 }
 
@@ -153,6 +207,19 @@ export function Cover({
       ) : (
         <Text style={styles.coverFallback}>128</Text>
       )}
+      <Notches />
+    </View>
+  );
+}
+
+/** A big pixel icon in a notched, hard-shadowed frame: the picture on an empty screen. */
+export function EmptyArt({ icon }: { icon: PixelIconName }) {
+  const Colors = useColors();
+  const styles = useStyles();
+  return (
+    <View style={styles.emptyArt}>
+      <PixelIcon name={icon} size={48} color={Colors.accent} />
+      <Notches />
     </View>
   );
 }
@@ -160,15 +227,22 @@ export function Cover({
 export function EmptyState({
   title,
   body,
+  icon,
+  art,
   children,
 }: {
   title: string;
   body?: string;
+  /** A pixel icon to show above the title (framed). */
+  icon?: PixelIconName;
+  /** Or any pixel illustration of your own. */
+  art?: ReactNode;
   children?: ReactNode;
 }) {
   const styles = useStyles();
   return (
     <View style={styles.empty}>
+      {art ?? (icon ? <EmptyArt icon={icon} /> : null)}
       <TypeOn text={title} style={[styles.heading, { textAlign: 'center' }]} />
       {body ? (
         <Body muted style={{ textAlign: 'center' }}>
@@ -176,6 +250,31 @@ export function EmptyState({
         </Body>
       ) : null}
       {children}
+    </View>
+  );
+}
+
+/**
+ * A full-screen (or full-panel) load: hopping blocks, "LOADING…" typed out in the pixel
+ * font and a block meter that marches along while you wait.
+ */
+export function PixelLoading({ label = 'LOADING…', style }: { label?: string; style?: StyleProp<ViewStyle> }) {
+  const styles = useStyles();
+  const [step, setStep] = useState(0);
+  useEffect(() => {
+    if (motionOff()) return;
+    const timer = setInterval(() => setStep((n) => (n + 1) % 12), 140);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <View style={[styles.loading, style]} accessibilityLabel={label} accessibilityRole="progressbar">
+      <PixelSpinner />
+      <TypeOn text={label} style={styles.loadingText} />
+      <View style={styles.loadingMeter}>
+        {Array.from({ length: 12 }, (_, i) => (
+          <View key={i} style={[styles.progressBlock, styles.loadingBlock, (i - step + 12) % 12 < 3 && styles.progressBlockOn]} />
+        ))}
+      </View>
     </View>
   );
 }
@@ -223,6 +322,9 @@ const useStyles = makeStyles((Colors) => ({
   heading: { color: Colors.text, fontFamily: PixelFont, fontSize: 20, letterSpacing: 0.3 },
   body: { color: Colors.text, fontSize: 15, lineHeight: 22 },
   muted: { color: Colors.textSecondary },
+  label: { color: Colors.textSecondary, fontFamily: PixelFont, fontSize: 13, letterSpacing: 0.5 },
+  labelStrong: { color: Colors.text },
+  stat: { color: Colors.text, fontFamily: PixelFontBold, fontSize: 24, letterSpacing: 0.5 },
   button: {
     minHeight: 46,
     paddingHorizontal: Spacing.three,
@@ -254,6 +356,44 @@ const useStyles = makeStyles((Colors) => ({
     minHeight: 46,
     fontSize: 15,
   },
+  inputFocused: { borderColor: Colors.accent },
+  toggle: {
+    width: 60,
+    height: 30,
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    backgroundColor: Colors.surfaceRaised,
+    justifyContent: 'center',
+    boxShadow: `2px 2px 0px #000000`,
+  },
+  toggleKnob: {
+    position: 'absolute',
+    top: 2,
+    width: 22,
+    height: 22,
+    backgroundColor: Colors.text,
+    borderWidth: Pixel.border,
+    borderColor: '#000000',
+  },
+  toggleKnobOn: { right: 2 },
+  toggleKnobOff: { left: 2, backgroundColor: Colors.textSecondary },
+  toggleKnobShine: { position: 'absolute', left: 2, top: 2, width: 6, height: 4, backgroundColor: 'rgba(255,255,255,0.6)' },
+  toggleText: { position: 'absolute', fontFamily: PixelFont, fontSize: 10, color: Colors.textSecondary, letterSpacing: 0.5 },
+  loading: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: Spacing.three, padding: Spacing.five },
+  loadingText: { color: Colors.text, fontFamily: PixelFont, fontSize: 18, letterSpacing: 2 },
+  loadingMeter: { flexDirection: 'row', gap: 3, height: 8, width: 132 },
+  loadingBlock: { height: 8 },
+  emptyArt: {
+    width: 88,
+    height: 88,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: Colors.surface,
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
+    marginBottom: Spacing.two,
+  },
   card: {
     backgroundColor: Colors.surface,
     borderRadius: Radius.lg,
@@ -265,7 +405,10 @@ const useStyles = makeStyles((Colors) => ({
   cover: {
     borderRadius: Radius.md,
     backgroundColor: Colors.surfaceRaised,
-    overflow: 'hidden',
+    // A framed pixel cover: 2px edge, hard drop shadow, notched corners.
+    borderWidth: Pixel.border,
+    borderColor: Colors.border,
+    boxShadow: `${Pixel.shadow}px ${Pixel.shadow}px 0px #000000`,
     alignItems: 'center',
     justifyContent: 'center',
   },

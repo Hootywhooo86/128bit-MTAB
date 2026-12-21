@@ -1,9 +1,8 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  ActivityIndicator,
   Alert,
   FlatList,
   Linking,
@@ -13,9 +12,9 @@ import {
   View,
 } from 'react-native';
 
-import { Body, Button, EmptyState, Title } from '@/components/ui';
+import { Body, Button, EmptyState, Title, PixelLoading } from '@/components/ui';
 import { TrackerActions } from '@/components/tracker-actions';
-import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   chapterLabel,
   comicImage,
@@ -41,6 +40,7 @@ import {
 } from '@/lib/comic-downloads';
 import { rememberChapters } from '@/lib/comic-session';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** A comic: details, add to library, and its chapters. */
 export default function ComicScreen() {
@@ -90,11 +90,11 @@ export default function ComicScreen() {
     }, [id]),
   );
 
-  if (error && !comic) return <EmptyState title="Couldn’t load this comic" body={error} />;
+  if (error && !comic) return <EmptyState icon="information-circle" title="Couldn’t load this comic" body={error} />;
   if (!comic) {
     return (
       <View style={[styles.screen, { justifyContent: 'center' }]}>
-        <ActivityIndicator color={Colors.accent} />
+        <PixelLoading />
       </View>
     );
   }
@@ -239,7 +239,7 @@ export default function ComicScreen() {
                 </Pressable>
               ) : null}
             </View>
-            {!chapters ? <ActivityIndicator color={Colors.accent} /> : null}
+            {!chapters ? <PixelSpinner size="small" color={Colors.accent} /> : null}
             {chapters?.length === 0 ? (
               <Body muted>
                 No English chapters on MangaDex for this one (it may be officially licensed).
@@ -300,9 +300,9 @@ const useStyles = makeStyles((Colors) => ({
     backgroundColor: Colors.surfaceRaised,
   },
   description: { color: Colors.textSecondary, fontSize: 14, lineHeight: 20 },
-  heading: { color: Colors.text, fontSize: 18, fontWeight: '800', flex: 1 },
+  heading: { color: Colors.text, fontSize: 18, flex: 1, fontFamily: PixelFont },
   sort: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  sortText: { color: Colors.accent, fontWeight: '700' },
+  sortText: { color: Colors.accent, fontFamily: PixelFont },
   chapter: {
     flexDirection: 'row',
     alignItems: 'center',

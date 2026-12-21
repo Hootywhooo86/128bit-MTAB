@@ -4,13 +4,13 @@
  * five skins. The cover art goes on the cassette label; when the chapter changes the tape
  * (or the big cover) pops out, flips over and drops back in.
  */
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { ActivityIndicator, Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Pressable } from '@/components/focusable';
-import { motionOff, useBounce } from '@/components/fx';
+import { motionOff, useBounce, PixelSpinner } from '@/components/fx';
 import { Cover } from '@/components/ui';
 import { Pixel, PixelFont, PixelFontBold, Spacing, useColors } from '@/constants/theme';
 import { useCover } from '@/lib/covers';
@@ -150,7 +150,7 @@ function Key({
 
 function PlayIcon({ props, color, size }: { props: LookProps; color: string; size: number }) {
   return props.loading ? (
-    <ActivityIndicator color={color} />
+    <PixelSpinner size="small" color={color} />
   ) : (
     <Ionicons name={props.playing ? 'pause' : 'play'} size={size} color={color} />
   );
@@ -468,7 +468,7 @@ const s = StyleSheet.create({
   padArm: { position: 'absolute', width: 40, height: 40, backgroundColor: '#111111' },
   padText: { color: '#9C9CB4', fontFamily: PixelFont, fontSize: 11 },
   abRow: { flexDirection: 'row', gap: 14, alignItems: 'flex-start' },
-  round: { borderRadius: 999 },
+  round: { borderRadius: 0 },
   keyLabel: { color: '#9C9CB4', fontFamily: PixelFont, fontSize: 11 },
   selectRow: { flexDirection: 'row', justifyContent: 'center', gap: 18, marginTop: 4 },
   pill: { backgroundColor: '#111111', paddingHorizontal: 14, paddingVertical: 6 },

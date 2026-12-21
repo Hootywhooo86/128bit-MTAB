@@ -1,6 +1,6 @@
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, FlatList, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 
 import { Body, Cover, Heading } from '@/components/ui';
 import { Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
@@ -14,6 +14,7 @@ import {
   type SourceConfig,
 } from '@/lib/sources';
 import { Pressable } from '@/components/focusable';
+import { PixelSpinner } from '@/components/fx';
 
 /** Rows of books from catalog sources: their discover sections, or search results for `query`. */
 export function CatalogRows({ query }: { query?: string }) {
@@ -83,7 +84,7 @@ function BookRow({
           {error}
         </Body>
       ) : !books ? (
-        <ActivityIndicator
+        <PixelSpinner size="small"
           color={Colors.accent}
           style={{ alignSelf: 'flex-start', marginLeft: Spacing.three }}
         />

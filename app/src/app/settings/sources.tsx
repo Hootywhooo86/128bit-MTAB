@@ -1,4 +1,4 @@
-import Ionicons from '@expo/vector-icons/Ionicons';
+import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
@@ -253,7 +253,7 @@ const useStyles = makeStyles((Colors) => ({
   logo: {
     width: 44,
     height: 44,
-    borderRadius: 12,
+    borderRadius: 0,
     backgroundColor: Colors.surfaceRaised,
     alignItems: 'center',
     justifyContent: 'center',

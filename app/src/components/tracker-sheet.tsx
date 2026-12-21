@@ -1,11 +1,11 @@
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
+import { Modal, ScrollView, Text, View } from 'react-native';
 
 import { PixelBlock, PixelPlus } from '@/components/pixel-art';
 import { PixelCheck } from '@/components/pixel-check';
 import { Button, Input } from '@/components/ui';
-import { PixelFont, Spacing, Radius, makeStyles, useColors } from '@/constants/theme';
+import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import {
   addToTrackerList,
   createTrackerList,
@@ -23,6 +23,7 @@ import {
 } from '@/lib/tracker';
 import { Pressable } from '@/components/focusable';
 import { withAnimeType } from '@/components/tracker-actions';
+import { PixelSpinner } from '@/components/fx';
 
 const STATUS: Record<string, string> = { planned: 'In your Tracker', active: 'In progress', done: 'Finished', on_hold: 'On hold', dropped: 'Dropped' };
 
@@ -168,7 +169,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
             <Text style={styles.heading} numberOfLines={2}>
               {item.title}
             </Text>
-            {state === 'loading' ? <ActivityIndicator color={Colors.accent} /> : null}
+            {state === 'loading' ? <PixelSpinner size="small" color={Colors.accent} /> : null}
             {state === 'unavailable' ? <Text style={styles.muted}>128bit Tracker isn’t available on this account yet.</Text> : null}
             {state === 'signed-out' ? (
               <>
@@ -193,7 +194,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
                 {error ? <Text style={[styles.muted, { color: Colors.danger }]}>{error}</Text> : null}
 
                 <Text style={styles.label}>LISTS</Text>
-                {lists === null || (found && onLists === null) ? <ActivityIndicator color={Colors.accent} /> : null}
+                {lists === null || (found && onLists === null) ? <PixelSpinner size="small" color={Colors.accent} /> : null}
                 <ScrollView style={{ maxHeight: 260 }}>
                   {(lists ?? []).map((l) => {
                     const on = !!onLists?.has(l.id);
@@ -249,7 +250,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
                 ) : (
                   <Text style={styles.muted}>Put it on a list first, then rate it.</Text>
                 )}
-                {busy ? <ActivityIndicator color={Colors.accent} /> : null}
+                {busy ? <PixelSpinner size="small" color={Colors.accent} /> : null}
               </>
             ) : null}
             <Button label="Done" variant="secondary" onPress={() => setOpen(false)} />
@@ -261,7 +262,7 @@ export function TrackerPlus({ item: given, size }: { item: TrackerRef; size: num
 }
 
 const useStyles = makeStyles((Colors) => ({
-  heading: { color: Colors.text, fontSize: 17, fontWeight: '800' },
+  heading: { color: Colors.text, fontSize: 17, fontFamily: PixelFont },
   label: { color: Colors.accent, fontFamily: PixelFont, fontSize: 16 },
   muted: { color: Colors.textSecondary, fontSize: 12 },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.6)', justifyContent: 'center', padding: Spacing.four },
