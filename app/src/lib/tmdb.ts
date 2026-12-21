@@ -3,10 +3,14 @@
  * movie or show, looked up by its IMDb id. Uses your own TMDB API key (v3 key or
  * v4 read access token, free at themoviedb.org/settings/api).
  */
+import { IS_TV } from '@/constants/tv';
+
 import { secureGet, secureSet } from './storage';
 
 const API = 'https://api.themoviedb.org/3';
 const IMG = 'https://image.tmdb.org/t/p';
+/** Poster width: phone tiles are small; the TV's are bigger and seen on a big screen. */
+const POSTER = IS_TV ? 'w500' : 'w342';
 const KEY = '128bit.tmdb';
 
 let key: string | null | undefined;
@@ -136,7 +140,7 @@ async function load(imdbId: string, type: string): Promise<Enrichment | null> {
       tmdbId: r.id,
       kind: r.media_type === 'tv' ? 'tv' : 'movie',
       title: r.title ?? r.name,
-      poster: r.poster_path ? `${IMG}/w342${r.poster_path}` : undefined,
+      poster: r.poster_path ? `${IMG}/${POSTER}${r.poster_path}` : undefined,
       year: (r.release_date ?? r.first_air_date)?.slice(0, 4),
     })),
     seasons: d.number_of_seasons,

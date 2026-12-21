@@ -21,16 +21,23 @@ import { getStarterLists, invalidateTracker } from '@/lib/tracker';
 import { applyDeviceTorrentPrefs, cleanUpDeviceTorrents, wakeDeviceTorrents } from '@/lib/torrent-device';
 import { installDefaultAddons } from '@/lib/addons';
 import { PlayerProvider } from '@/lib/player';
-import { installDefaultFeeds } from '@/lib/feeds';
-import { installDefaultSources } from '@/lib/sources';
-import { checkFollows, runComicQueue } from '@/lib/comic-grab';
-import { getSuwayomi } from '@/lib/suwayomi';
-import { runVideoQueue } from '@/lib/video-downloads';
-import { runAutoDownloads, syncWantedWithTracker } from '@/lib/wanted';
-import { watchSeries } from '@/lib/series-watch';
 import { PrefsProvider, readPrefs, usePrefs } from '@/lib/prefs';
 
 SplashScreen.preventAutoHideAsync();
+
+/**
+ * Background work that isn't needed to draw the first screen: started a few seconds after
+ * launch, once the app is idle, so opening the app isn't slowed by it.
+ */
+function afterLaunch(fn: () => void, ms: number) {
+  const t = setTimeout(() => {
+    const idle = (globalThis as { requestIdleCallback?: (cb: () => void, o?: { timeout: number }) => void })
+      .requestIdleCallback;
+    if (idle) idle(fn, { timeout: 2000 });
+    else fn();
+  }, ms);
+  return () => clearTimeout(t);
+}
 
 /** A full push to 128bit Tracker on opening the app, at most this often. */
 const OPEN_SYNC_MS = 3 * 60_000;
@@ -44,7 +51,8 @@ function syncOnOpen() {
   flushFamilyEvents().catch(() => {});
   invalidateTracker();
   getStarterLists().catch(() => {});
-  if (HAS_BOOKS) syncWantedWithTracker().catch(() => {}); // Wanted ⇄ Tracker Audiobooks list
+  // Wanted ⇄ Tracker Audiobooks list (loaded only when needed).
+  if (HAS_BOOKS) import('@/lib/wanted').then((m) => m.syncWantedWithTracker()).catch(() => {});
   if (Date.now() - lastOpenSync >= OPEN_SYNC_MS) {
     lastOpenSync = Date.now();
     syncHistoryToTracker(true).catch(() => {});
@@ -97,38 +105,57 @@ function AppNavigator() {
   useEffect(() => {
     installDefaultAddons().catch(() => {});
     // Account sync (Settings → Account): pull from your other devices, push changes made here.
-    startAccountSync();
-    // Torrents on this device: apply Wi-Fi/VPN rules, clear streamed videos after a while.
-    applyDeviceTorrentPrefs().catch(() => {});
-    cleanUpDeviceTorrents().catch(() => {});
+    // Changes are watched from now on; the first pull waits until the app has opened.
+    startAccountSync(2500);
+    const cancels = [
+      // Torrents on this device: apply Wi-Fi/VPN rules, clear streamed videos after a while.
+      afterLaunch(() => {
+        applyDeviceTorrentPrefs().catch(() => {});
+        cleanUpDeviceTorrents().catch(() => {});
+      }, 5000),
+    ];
     // Audiobook sources/feeds and comics aren't part of the TV app.
-    if (IS_TV) return;
-    installDefaultSources().catch(() => {});
-    installDefaultFeeds().catch(() => {});
-    // Load the Suwayomi server early so comic images get their sign-in headers.
-    getSuwayomi().catch(() => {});
+    if (!IS_TV) {
+      cancels.push(
+        afterLaunch(() => {
+          import('@/lib/sources').then((m) => m.installDefaultSources()).catch(() => {});
+          import('@/lib/feeds').then((m) => m.installDefaultFeeds()).catch(() => {});
+        }, 3000),
+        // Load the Suwayomi server soon so comic images get their sign-in headers.
+        afterLaunch(() => {
+          import('@/lib/suwayomi').then((m) => m.getSuwayomi()).catch(() => {});
+        }, 1500),
+      );
+    }
+    return () => cancels.forEach((c) => c());
   }, []);
 
   // Device torrents: pick up again each time the app is opened.
   useEffect(() => {
-    wakeDeviceTorrents().catch(() => {});
+    const cancel = afterLaunch(() => wakeDeviceTorrents().catch(() => {}), 4000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') wakeDeviceTorrents().catch(() => {});
     });
-    return () => sub.remove();
+    return () => {
+      cancel();
+      sub.remove();
+    };
   }, []);
 
   // Everything in step each time the app is opened or comes back to the front.
   // (Account settings sync on 'active' is startAccountSync's own listener; at launch it runs too.)
   useEffect(() => {
-    syncOnOpen();
+    const cancel = afterLaunch(syncOnOpen, 3000);
     const sub = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         syncOnOpen();
         syncNow().catch(() => {});
       }
     });
-    return () => sub.remove();
+    return () => {
+      cancel();
+      sub.remove();
+    };
   }, []);
 
   // Your Movies / Shows / Anime lists on their tabs, unless you've placed them yourself.
@@ -170,21 +197,33 @@ function AppNavigator() {
 
   // Wanted books marked "download when ready": check TorBox every minute while the app is open.
   useEffect(() => {
+    // These modules load the first time the tick needs them, not at launch.
     const tick = () => {
-      runVideoQueue().catch(() => {});
+      import('@/lib/video-downloads').then((m) => m.runVideoQueue()).catch(() => {});
       syncHistoryToTracker(); // what you watched, read and listened to → 128bit Tracker (every 30 min)
       if (HAS_BOOKS) {
-        runAutoDownloads().catch(() => {});
-        watchSeries().catch(() => {}); // once a day
+        import('@/lib/wanted').then((m) => m.runAutoDownloads()).catch(() => {});
+        import('@/lib/series-watch').then((m) => m.watchSeries()).catch(() => {}); // once a day
       }
       if (IS_TV) return; // comics: phone and Windows
       // Comics: TorBox → phone, and new issues of followed series (every 6 h).
-      runComicQueue().catch(() => {});
-      checkFollows().catch(() => {});
+      import('@/lib/comic-grab')
+        .then((m) => {
+          m.runComicQueue().catch(() => {});
+          m.checkFollows().catch(() => {});
+        })
+        .catch(() => {});
     };
-    tick();
-    const timer = setInterval(tick, 60_000);
-    return () => clearInterval(timer);
+    // The first check waits until the app has settled; then every minute.
+    let timer: ReturnType<typeof setInterval> | undefined;
+    const cancel = afterLaunch(() => {
+      tick();
+      timer = setInterval(tick, 60_000);
+    }, 10_000);
+    return () => {
+      cancel();
+      if (timer) clearInterval(timer);
+    };
   }, []);
 
   const theme = useMemo(
@@ -211,6 +250,9 @@ function AppNavigator() {
         <StatusBar style="light" />
         <Stack
           screenOptions={{
+            // Screens underneath (e.g. the tabs while a title or the player is open) stop
+            // re-rendering until they're shown again.
+            freezeOnBlur: true,
             headerTintColor: Colors.text,
             headerShadowVisible: false,
             headerStyle: { backgroundColor: Colors.background },

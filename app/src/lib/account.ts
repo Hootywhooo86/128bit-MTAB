@@ -384,12 +384,19 @@ async function apply(name: string, data: Record<string, string | null>) {
 
 const dirty = new Set<string>();
 let pushTimer: ReturnType<typeof setTimeout> | null = null;
+let slowTimer: ReturnType<typeof setTimeout> | null = null;
 
-function touched(key: string, secure: boolean) {
-  if (applying || key.startsWith('128bit.account.')) return;
-  const name = sectionOf(key, secure);
-  if (!name) return;
-  dirty.add(name);
+/**
+ * Playback positions (books and Continue watching) are written every few seconds while
+ * something plays: those changes go up every few minutes (and when the app is put
+ * away) instead of 4 s after each write, so playing doesn't keep re-sending everything.
+ */
+const SLOW_PUSH_MS = 3 * 60_000;
+const isProgressKey = (key: string) => key === '128bit.watch' || key.startsWith('128bit.progress.');
+
+function pushSoon() {
+  if (slowTimer) clearTimeout(slowTimer);
+  slowTimer = null;
   if (pushTimer) clearTimeout(pushTimer);
   pushTimer = setTimeout(() => {
     pushTimer = null;
@@ -397,10 +404,39 @@ function touched(key: string, secure: boolean) {
   }, 4000);
 }
 
+/** Send any waiting position updates now (the app is going to the background). */
+function flushPending() {
+  if (!pushTimer && !slowTimer) return;
+  if (pushTimer) clearTimeout(pushTimer);
+  if (slowTimer) clearTimeout(slowTimer);
+  pushTimer = slowTimer = null;
+  syncNow().catch(() => {});
+}
+
+function touched(key: string, secure: boolean) {
+  if (applying || key.startsWith('128bit.account.')) return;
+  const name = sectionOf(key, secure);
+  if (!name) return;
+  dirty.add(name);
+  if (!secure && isProgressKey(key)) {
+    // A quick push is already coming (it carries this too), or the slow one is set.
+    if (pushTimer || slowTimer) return;
+    slowTimer = setTimeout(() => {
+      slowTimer = null;
+      syncNow().catch(() => {});
+    }, SLOW_PUSH_MS);
+    return;
+  }
+  pushSoon();
+}
+
 let hooked = false;
 
-/** Watches storage writes so changes get pushed; pulls on open. Called once at startup. */
-export function startAccountSync() {
+/**
+ * Watches storage writes so changes get pushed; pulls on open. Called once at startup;
+ * the first pull can wait `firstPullMs` so it doesn't compete with drawing the first screen.
+ */
+export function startAccountSync(firstPullMs = 0) {
   if (hooked) return;
   hooked = true;
   const store = AsyncStorage as unknown as Record<string, (...a: never[]) => Promise<unknown>>;
@@ -415,9 +451,11 @@ export function startAccountSync() {
     return removeItem(k);
   }) as never;
   onSecureChange((k) => touched(k, true));
-  syncNow().catch(() => {});
+  if (firstPullMs > 0) setTimeout(() => syncNow().catch(() => {}), firstPullMs);
+  else syncNow().catch(() => {});
   AppState.addEventListener('change', (state) => {
     if (state === 'active') syncNow().catch(() => {});
+    else if (state === 'background') flushPending();
   });
 }
 

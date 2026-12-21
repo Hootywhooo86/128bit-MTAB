@@ -41,21 +41,56 @@ export type TrackerItem = {
 export type TrackerList = { id: string; name: string; kind: TrackerKind; item_count: number; show_in_play: boolean };
 
 const TTL = 5 * 60_000;
-const cache = new Map<string, { at: number; value: unknown }>();
-/** How each Tracker item opens here, once looked up (by Tracker item id). */
-const opened = new Map<string, { id: string; openType: 'movie' | 'series' } | null>();
-onAccount(() => invalidateTracker()); // another account: another library
+/** Answers (and requests still on their way, so rows asking at once share one). */
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+type Opened = { id: string; openType: 'movie' | 'series' };
+/**
+ * How each Tracker item opens here, once looked up (by Tracker item id). Found ones are
+ * saved, so the searches behind them aren't repeated on every launch; "not found" is only
+ * remembered until Tracker is refreshed, so it's tried again later.
+ */
+const opened = new Map<string, Opened | null>();
+const OPENED_KEY = '128bit.tracker.opened';
+let openedLoad: Promise<void> | null = null;
+let openedSave: ReturnType<typeof setTimeout> | null = null;
+const loadOpened = () =>
+  (openedLoad ??= AsyncStorage.getItem(OPENED_KEY)
+    .then((raw) => {
+      for (const [k, v] of Object.entries(JSON.parse(raw ?? '{}') as Record<string, Opened>)) {
+        if (!opened.has(k)) opened.set(k, v);
+      }
+    })
+    .catch(() => {}));
+function saveOpened() {
+  if (openedSave) clearTimeout(openedSave);
+  openedSave = setTimeout(() => {
+    openedSave = null;
+    // The newest 600 found ones.
+    const found = [...opened].filter(([, v]) => v).slice(-600);
+    AsyncStorage.setItem(OPENED_KEY, JSON.stringify(Object.fromEntries(found))).catch(() => {});
+  }, 2000);
+}
+onAccount(() => {
+  // Another account: another library.
+  invalidateTracker();
+  opened.clear();
+  AsyncStorage.removeItem(OPENED_KEY).catch(() => {});
+});
 
-async function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
+function cached<T>(key: string, load: () => Promise<T>): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL) return hit.value as T;
-  const value = await load();
+  if (hit && Date.now() - hit.at < TTL) return hit.value as Promise<T>;
+  const value = load();
   cache.set(key, { at: Date.now(), value });
+  // A failed answer isn't kept: the next ask tries again.
+  value.catch(() => {
+    if (cache.get(key)?.value === value) cache.delete(key);
+  });
   return value;
 }
 export function invalidateTracker() {
   cache.clear();
-  opened.clear();
+  for (const [k, v] of opened) if (!v) opened.delete(k);
 }
 
 /** Signed in to a 128bit account (Tracker lists are per account). */
@@ -275,6 +310,7 @@ async function openFor(i: TrackerItem, addons: InstalledAddon[]) {
   const ids = i.ids ?? {};
   if (ids.imdb) return as(ids.imdb);
   if (ids.kitsu && /^\d+$/.test(String(ids.kitsu))) return as(`kitsu:${ids.kitsu}`);
+  await loadOpened();
   const known = opened.get(i.id);
   if (known !== undefined) return known;
   let out: { id: string; openType: 'movie' | 'series' } | null = null;
@@ -303,6 +339,7 @@ async function openFor(i: TrackerItem, addons: InstalledAddon[]) {
     if (hit) out = { id: hit.id, openType: hit.type === 'movie' ? 'movie' : 'series' };
   }
   opened.set(i.id, out);
+  if (out) saveOpened();
   return out;
 }
 

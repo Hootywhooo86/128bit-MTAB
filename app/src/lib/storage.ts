@@ -27,8 +27,31 @@ function setJSON(key: string, value: unknown) {
 
 // --- Addons -----------------------------------------------------------------
 
+/**
+ * The last addon list read, by its saved text: reading again while nothing changed hands
+ * back the same array, so screens that refetch when the list changes (catalog rows on
+ * every tab focus) don't refetch when it didn't. Treat the array as read-only.
+ */
+let addonsCache: { raw: string | null; list: InstalledAddon[] } | null = null;
+
 /** Every installed addon, in the user's order. */
-export const getAddons = () => getJSON<InstalledAddon[]>(KEYS.addons, []);
+export async function getAddons(): Promise<InstalledAddon[]> {
+  let raw: string | null;
+  try {
+    raw = await AsyncStorage.getItem(KEYS.addons);
+  } catch {
+    return [];
+  }
+  if (addonsCache && addonsCache.raw === raw) return addonsCache.list;
+  let list: InstalledAddon[] = [];
+  try {
+    list = raw ? (JSON.parse(raw) as InstalledAddon[]) : [];
+  } catch {
+    // unreadable: as if none
+  }
+  addonsCache = { raw, list };
+  return list;
+}
 
 const addonListeners = new Set<() => void>();
 
@@ -55,9 +78,21 @@ export const getActiveAddons = async () => (await getAddons()).filter(isEnabled)
 
 // --- Secrets (SecureStore on device, AsyncStorage on web) -------------------
 
+/**
+ * Secrets already read (or written) this session. The secure store is slow to read and
+ * tokens are asked for on nearly every request (Trakt, TorBox…); every write goes
+ * through secureSet, which keeps this up to date.
+ */
+const secureCache = new Map<string, string | null>();
+/** Bumped by each write, so a read that started before it doesn't cache the old value. */
+let secureWrites = 0;
+
 export async function secureGet(key: string): Promise<string | null> {
-  if (Platform.OS === 'web') return AsyncStorage.getItem(key);
-  return SecureStore.getItemAsync(key);
+  if (secureCache.has(key)) return secureCache.get(key)!;
+  const before = secureWrites;
+  const value = Platform.OS === 'web' ? await AsyncStorage.getItem(key) : await SecureStore.getItemAsync(key);
+  if (before === secureWrites) secureCache.set(key, value);
+  return value;
 }
 
 let secureListener: ((key: string) => void) | null = null;
@@ -69,6 +104,8 @@ export function onSecureChange(fn: (key: string) => void) {
 
 export async function secureSet(key: string, value: string | null) {
   secureListener?.(key);
+  secureWrites += 1;
+  secureCache.set(key, value || null);
   if (Platform.OS === 'web') {
     return value ? AsyncStorage.setItem(key, value) : AsyncStorage.removeItem(key);
   }

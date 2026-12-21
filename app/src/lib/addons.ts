@@ -90,22 +90,38 @@ const KEEP_MS = 7 * 24 * 60 * 60_000;
 const memory = new Map<string, { at: number; data: unknown }>();
 const refreshing = new Set<string>();
 
-function cacheFile(url: string) {
+/** Requests already on their way: rows asking for the same URL share one. */
+const inFlight = new Map<string, Promise<unknown>>();
+
+function urlHash(url: string) {
   let h = 5381;
   for (let i = 0; i < url.length; i++) h = ((h << 5) + h + url.charCodeAt(i)) | 0;
+  return (h >>> 0).toString(36);
+}
+
+function cacheFile(url: string) {
   const dir = new Directory(Paths.cache, 'catalogs');
   if (!dir.exists) dir.create();
-  return new File(dir, `${(h >>> 0).toString(36)}.json`);
+  return new File(dir, `${urlHash(url)}.json`);
 }
+
+/** Web and Windows: saved copies live in the browser's storage (no files there). */
+const WEB_PREFIX = '128bit.cache.';
+const webStore = () => (Platform.OS === 'web' && typeof localStorage !== 'undefined' ? localStorage : null);
 
 function readCache(url: string): { at: number; data: unknown } | null {
   const hit = memory.get(url);
   if (hit) return hit;
-  if (Platform.OS === 'web') return null;
   try {
-    const f = cacheFile(url);
-    if (!f.exists) return null;
-    const saved = JSON.parse(f.textSync()) as { url: string; at: number; data: unknown };
+    let text: string | null;
+    if (Platform.OS === 'web') {
+      text = webStore()?.getItem(WEB_PREFIX + urlHash(url)) ?? null;
+    } else {
+      const f = cacheFile(url);
+      text = f.exists ? f.textSync() : null;
+    }
+    if (!text) return null;
+    const saved = JSON.parse(text) as { url: string; at: number; data: unknown };
     if (saved.url !== url) return null;
     memory.set(url, saved);
     return saved;
@@ -117,18 +133,48 @@ function readCache(url: string): { at: number; data: unknown } | null {
 function writeCache(url: string, data: unknown) {
   const entry = { at: Date.now(), data };
   memory.set(url, entry);
-  if (Platform.OS === 'web') return;
   try {
-    cacheFile(url).write(JSON.stringify({ url, ...entry }));
+    const text = JSON.stringify({ url, ...entry });
+    if (Platform.OS === 'web') writeWeb(WEB_PREFIX + urlHash(url), text);
+    else cacheFile(url).write(text);
   } catch {
     // A full disk just means no saved copy.
   }
 }
 
-async function fetchAndKeep<T>(url: string): Promise<T> {
-  const data = await getJson<T>(url);
-  writeCache(url, data);
-  return data;
+/**
+ * Browser storage is small and also holds your settings: saved catalogs get at most
+ * WEB_BUDGET characters of it (big answers aren't saved), and are cleared to make room.
+ */
+const WEB_BUDGET = 1_500_000;
+function writeWeb(key: string, text: string) {
+  const store = webStore();
+  if (!store || text.length > 300_000) return;
+  const ours: string[] = [];
+  let used = 0;
+  for (let i = 0; i < store.length; i++) {
+    const k = store.key(i);
+    if (k?.startsWith(WEB_PREFIX) && k !== key) {
+      ours.push(k);
+      used += store.getItem(k)?.length ?? 0;
+    }
+  }
+  if (used + text.length > WEB_BUDGET) ours.forEach((k) => store.removeItem(k));
+  store.setItem(key, text);
+}
+
+function fetchAndKeep<T>(url: string): Promise<T> {
+  let p = inFlight.get(url) as Promise<T> | undefined;
+  if (!p) {
+    p = getJson<T>(url)
+      .then((data) => {
+        writeCache(url, data);
+        return data;
+      })
+      .finally(() => inFlight.delete(url));
+    inFlight.set(url, p);
+  }
+  return p;
 }
 
 /** getJson with the cache: fresh copy → as is; older copy → at once, refreshed behind; none → fetch. */
@@ -179,7 +225,7 @@ export async function installAddon(input: string): Promise<InstalledAddon> {
     manifest,
     baseUrl: manifestUrl.replace(/\/manifest\.json$/, ''),
   };
-  const addons = await getAddons();
+  const addons = [...(await getAddons())];
   const existing = addons.findIndex((a) => a.manifest.id === manifest.id);
   if (existing >= 0) {
     // Reinstalling keeps its order, on/off state and chosen tab.
@@ -213,7 +259,7 @@ export async function setAddonEnabled(id: string, enabled: boolean) {
 
 /** Moves an addon up (-1) or down (+1). Order decides which streams and catalogs come first. */
 export async function moveAddon(id: string, delta: -1 | 1) {
-  const addons = await getAddons();
+  const addons = [...(await getAddons())];
   const i = addons.findIndex((a) => a.manifest.id === id);
   const j = i + delta;
   if (i < 0 || j < 0 || j >= addons.length) return;

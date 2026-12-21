@@ -8,7 +8,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 
 import { dayKey } from './stats';
-import { traktApi } from './trakt';
+import { forgetPlayback, traktApi } from './trakt';
 
 export type Kind = 'movie' | 'show';
 
@@ -105,12 +105,17 @@ function episodeBody(imdb: string, season: number, episode: number, extra: Recor
 
 // --- Cache for "is it on my watchlist / rated / collected?" on title pages -------
 
-const cache = new Map<string, { at: number; value: unknown }>();
-async function cached<T>(key: string, load: () => Promise<T>, ms = 5 * 60_000): Promise<T> {
+// Requests still on their way are kept too, so title pages asking at once share one.
+const cache = new Map<string, { at: number; value: Promise<unknown> }>();
+function cached<T>(key: string, load: () => Promise<T>, ms = 5 * 60_000): Promise<T> {
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < ms) return hit.value as T;
-  const value = await load();
+  if (hit && Date.now() - hit.at < ms) return hit.value as Promise<T>;
+  const value = load();
   cache.set(key, { at: Date.now(), value });
+  // A failed answer isn't kept: the next ask tries again.
+  value.catch(() => {
+    if (cache.get(key)?.value === value) cache.delete(key);
+  });
   return value;
 }
 const invalidate = (...prefixes: string[]) => {
@@ -457,7 +462,10 @@ export async function getPlaybackRows(): Promise<PlaybackRow[]> {
   });
 }
 
-export const removePlayback = (id: number) => traktApi('DELETE', `/sync/playback/${id}`);
+export const removePlayback = (id: number) => {
+  forgetPlayback();
+  return traktApi('DELETE', `/sync/playback/${id}`);
+};
 
 export type TraktStats = {
   movies: { plays: number; watched: number; minutes: number; collected: number; ratings: number };

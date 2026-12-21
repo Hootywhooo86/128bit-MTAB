@@ -241,6 +241,7 @@ export async function scrobble(
 ) {
   const target = scrobbleTarget(key, type);
   if (!target || !(await traktConfigured())) return;
+  forgetPlayback();
   const token = await accessToken();
   if (!token) return;
   await post(
@@ -263,8 +264,27 @@ type PlaybackItem = {
 
 const backdrop = (imdb: string) => `https://images.metahub.space/background/medium/${imdb}/img`;
 
-/** Trakt's paused items, shaped like local Continue watching entries. */
-export async function getPlayback(): Promise<WatchProgress[]> {
+let playbackMemo: { at: number; value: Promise<WatchProgress[]> } | null = null;
+/** Something was paused, stopped or removed: the next getPlayback asks Trakt again. */
+export const forgetPlayback = () => {
+  playbackMemo = null;
+};
+
+/**
+ * Trakt's paused items, shaped like local Continue watching entries. Kept for a minute,
+ * so switching between the Shows, Movies and Anime tabs doesn't ask Trakt each time.
+ */
+export function getPlayback(): Promise<WatchProgress[]> {
+  if (playbackMemo && Date.now() - playbackMemo.at < 60_000) return playbackMemo.value;
+  const value = loadPlayback();
+  playbackMemo = { at: Date.now(), value };
+  value.catch(() => {
+    if (playbackMemo?.value === value) playbackMemo = null;
+  });
+  return value;
+}
+
+async function loadPlayback(): Promise<WatchProgress[]> {
   const items = await get<PlaybackItem[]>('/sync/playback?limit=30');
   return items.flatMap<WatchProgress>((p) => {
     const updatedAt = Date.parse(p.paused_at) || 0;
