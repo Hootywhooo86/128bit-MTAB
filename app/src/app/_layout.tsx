@@ -88,7 +88,13 @@ function AppNavigator() {
   const Colors = useColors();
   const { loaded: prefsLoaded } = usePrefs();
   // The 128bit pixel font (headings, player); if it fails to load, the normal font is used.
-  const [fontLoaded, fontError] = useFonts({ PixelifySans_400Regular, PixelifySans_600SemiBold, PixelifySans_700Bold });
+  const [fontLoaded, fontError] = useFonts({
+    PixelifySans_400Regular,
+    PixelifySans_600SemiBold,
+    PixelifySans_700Bold,
+    // bitsports' scoreboard font, for the sports scorebug in the player.
+    Jersey10: require('../../assets/fonts/Jersey10-Regular.ttf'),
+  });
   // Never sit on the black splash: if settings or the font take over 4 s, start anyway.
   const [timedOut, setTimedOut] = useState(false);
   useEffect(() => {

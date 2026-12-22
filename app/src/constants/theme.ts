@@ -92,6 +92,8 @@ export function makeStyles<T extends StyleSheet.NamedStyles<T>>(
 // look (square corners, pixel borders and shadows) but uses Android's clean, bold sans-serif.
 export const PixelFont = IS_TV ? 'sans-serif-medium' : 'PixelifySans_600SemiBold';
 export const PixelFontBold = IS_TV ? 'sans-serif-black' : 'PixelifySans_700Bold';
+/** bitsports' scoreboard font (Jersey 10, OFL; assets/fonts), for the sports scorebug. */
+export const ScoreFont = 'Jersey10';
 export const PixelFontRegular = IS_TV ? 'sans-serif' : 'PixelifySans_400Regular';
 
 export const Spacing = {

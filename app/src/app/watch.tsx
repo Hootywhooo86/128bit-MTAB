@@ -868,7 +868,7 @@ export default function WatchScreen() {
 
       {/* Sports overlay: the live score from bitsports' scoreboard over a sports stream. */}
       {prefs.sportsOverlay && item.live && item.link && SPORT_TYPES.includes(item.link.type) ? (
-        <ScoreBug title={[item.title, item.subtitle].filter(Boolean).join(' ')} />
+        <ScoreBug title={[item.title, item.subtitle].filter(Boolean).join(' ')} controlsShown={topBar} />
       ) : null}
 
       {line ? (

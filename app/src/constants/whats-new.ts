@@ -12,6 +12,14 @@ export type WhatsNewNote = { icon: IconName; title: string; text: string; books?
  */
 export const WHATS_NEW: { title: string; notes: WhatsNewNote[] }[] = [
   {
+    title: 'Game night',
+    notes: [
+      { icon: 'football-outline', title: 'Sports by league', text: 'Today’s games and scores, with your streams under each game.' },
+      { icon: 'tv-outline', title: 'bitsports scorebug', text: 'NHL games get live score, shots, clock, power plays and GOAL banners.' },
+      { icon: 'play', title: 'No spoilers', text: 'The score waits to match your stream (Settings → Playback → Score delay).' },
+    ],
+  },
+  {
     title: 'The pixel update',
     notes: [
       { icon: 'color-palette', title: 'New pixel look', text: 'Fresh 128-bit art, icons and animations everywhere.' },
