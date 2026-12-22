@@ -1,5 +1,5 @@
 import { Image } from 'expo-image';
-import { router, useFocusEffect } from 'expo-router';
+import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
 import {
   FlatList,
@@ -18,6 +18,7 @@ import { setNowWatching } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
 import { IS_TV } from '@/constants/tv';
 import { PixelSpinner } from '@/components/fx';
+import { SportsSections } from '@/components/sports-sections';
 
 type Row = {
   id: string;
@@ -44,6 +45,20 @@ export default function LiveScreen() {
   const [group, setGroup] = useState(ALL);
   const [kind, setKind] = useState<Kind>('channels');
   const [query, setQuery] = useState('');
+
+  // bit128://open?kind=sport&q=… (bitsports' ▶ WATCH): live sports, searched for that team.
+  const params = useLocalSearchParams<{ kind?: string; q?: string }>();
+  const linkKey = `${params.kind ?? ''}|${params.q ?? ''}`;
+  const [seenLink, setSeenLink] = useState('|');
+  if (linkKey !== seenLink) {
+    // A new link: apply it once (adjusting state during render, not in an effect).
+    setSeenLink(linkKey);
+    if (params.kind === 'sports') setKind('sports');
+    if (params.q !== undefined) {
+      setQuery(params.q);
+      setGroup(ALL);
+    }
+  }
 
   const load = useCallback(async () => {
     const [playlists, addons] = await Promise.all([getPlaylists(), getActiveAddons()]);
@@ -127,6 +142,18 @@ export default function LiveScreen() {
     return true;
   });
 
+  // Every sports stream once (the sections do their own grouping and searching).
+  const sportStreams = useMemo(() => {
+    const once = new Set<string>();
+    return (channels ?? []).filter((c) => {
+      if (c.kind !== 'sports') return false;
+      const key = c.meta ? `${c.meta.addon}:${c.meta.id}` : c.id;
+      if (once.has(key)) return false;
+      once.add(key);
+      return true;
+    });
+  }, [channels]);
+
   function switchKind(k: Kind) {
     setKind(k);
     setGroup(ALL);
@@ -201,6 +228,7 @@ export default function LiveScreen() {
           onChangeText={setQuery}
           clearButtonMode="while-editing"
         />
+        {shown === 'sports' ? null : (
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -216,7 +244,19 @@ export default function LiveScreen() {
             </Pressable>
           ))}
         </ScrollView>
+        )}
       </View>
+      {shown === 'sports' ? (
+        <>
+          {errors.length ? (
+            <Body style={{ color: Colors.danger, fontSize: 12, paddingHorizontal: Spacing.three }}>
+              {errors.join('\n')}
+            </Body>
+          ) : null}
+          {/* Sections per league: today's games, scores, and your addons' streams under each. */}
+          <SportsSections streams={sportStreams} query={query} onOpen={open} />
+        </>
+      ) : (
       <FlatList
         data={visible}
         keyExtractor={(c) => c.id}
@@ -263,6 +303,7 @@ export default function LiveScreen() {
           </Pressable>
         )}
       />
+      )}
     </View>
   );
 }

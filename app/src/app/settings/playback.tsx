@@ -140,6 +140,12 @@ export default function PlaybackSettings() {
           value={prefs.autoSkipIntro}
           onChange={(v) => setPref('autoSkipIntro', v)}
         />
+        <ToggleRow
+          title="Live score on sports"
+          subtitle="A bitsports scorebug over live games (NHL, NFL, NBA, MLB, soccer…). Tap it to shrink it, hold it to open the game in bitsports."
+          value={prefs.sportsOverlay}
+          onChange={(v) => setPref('sportsOverlay', v)}
+        />
       </Group>
 
       <SectionTitle>Subtitles</SectionTitle>
