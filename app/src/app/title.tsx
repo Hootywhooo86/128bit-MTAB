@@ -13,7 +13,7 @@ import { idsFor } from '@/components/tracker-actions';
 import { TrackerPlus } from '@/components/tracker-sheet';
 import { CalendarButton } from '@/components/calendar';
 import { PixelBlock, PixelPlay } from '@/components/pixel-art';
-import { MoreLikeThis, RatingsRow, TmdbDetails, useEnrichment } from '@/components/title-extras';
+import { MoreLikeThis, PixflowLinks, RatingsRow, TmdbDetails, useEnrichment } from '@/components/title-extras';
 import { Body, EmptyState, Title, PixelLoading } from '@/components/ui';
 import { PixelFont, Radius, Spacing, TvRowPad, TwoPaneWidth, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { IS_TV } from '@/constants/tv';
@@ -313,6 +313,7 @@ export default function TitleScreen() {
           {meta.description || extra?.overview}
         </Body>
       ) : null}
+      <PixflowLinks title={meta.name} trailerKey={extra?.trailer?.youtubeKey} />
       {extra ? <TmdbDetails data={extra} /> : null}
       {imdb ? (
         <TraktActions type={type} imdb={imdb} />

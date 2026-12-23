@@ -1,11 +1,12 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Heading } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors, TvRowPad } from '@/constants/theme';
 import { getRatings, type Rating } from '@/lib/mdblist';
+import { openInPixflow, soundtrackUrl, trailerUrl } from '@/lib/pixflow';
 import { enrich, imdbIdFor, type Enrichment, type Similar } from '@/lib/tmdb';
 import { Pressable } from '@/components/focusable';
 import { PixelSpinner } from '@/components/fx';
@@ -53,7 +54,24 @@ export function RatingsRow({ id, type }: { id: string; type: string }) {
   );
 }
 
-/** Age rating, runtime, trailer and cast from TMDB. */
+/** The trailer (when TMDB knows one) and the soundtrack, sent to Pixflow, or to YouTube when it isn't installed. */
+export function PixflowLinks({ title, trailerKey }: { title: string; trailerKey?: string }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.links}>
+      {trailerKey ? (
+        <Pressable style={styles.trailer} accessibilityRole="button" onPress={() => openInPixflow(trailerUrl(trailerKey))}>
+          <Text style={styles.trailerText}>▶  Watch trailer</Text>
+        </Pressable>
+      ) : null}
+      <Pressable style={styles.trailer} accessibilityRole="button" onPress={() => openInPixflow(soundtrackUrl(title))}>
+        <Text style={styles.trailerText}>♫  Soundtrack</Text>
+      </Pressable>
+    </View>
+  );
+}
+
+/** Age rating, runtime and cast from TMDB. */
 export function TmdbDetails({ data }: { data: Enrichment }) {
   const Colors = useColors();
   const styles = useStyles();
@@ -68,13 +86,6 @@ export function TmdbDetails({ data }: { data: Enrichment }) {
     <View style={{ gap: Spacing.three }}>
       {data.tagline ? <Text style={styles.tagline}>“{data.tagline}”</Text> : null}
       {facts.length ? <Text style={styles.facts}>{facts.join('  ·  ')}</Text> : null}
-      {data.trailer ? (
-        <Pressable
-          style={styles.trailer}
-          onPress={() => Linking.openURL(`https://www.youtube.com/watch?v=${data.trailer!.youtubeKey}`)}>
-          <Text style={styles.trailerText}>▶  Watch trailer</Text>
-        </Pressable>
-      ) : null}
       {data.cast.length ? (
         <View style={{ gap: Spacing.two }}>
           <Heading>Cast</Heading>
@@ -164,6 +175,7 @@ const useStyles = makeStyles((Colors) => ({
   ratingLabel: { color: Colors.textSecondary, fontSize: 11 },
   tagline: { color: Colors.textSecondary, fontStyle: 'italic', fontSize: 14 },
   facts: { color: Colors.text, fontSize: 13, fontWeight: '600' },
+  links: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
   trailer: {
     alignSelf: 'flex-start',
     backgroundColor: Colors.surfaceRaised,
