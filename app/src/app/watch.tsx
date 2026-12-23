@@ -59,6 +59,8 @@ import {
   type WatchItem,
 } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
+import { ScoreBug } from '@/components/score-bug';
+import { SPORT_TYPES } from '@/lib/addons';
 
 const SAVE_EVERY_S = 10;
 type NextButtonPlayer = {
@@ -862,6 +864,11 @@ export default function WatchScreen() {
             <Text style={styles.errorBackText}>‹ Back to pick another stream</Text>
           </Pressable>
         </View>
+      ) : null}
+
+      {/* Sports overlay: the live score from bitsports' scoreboard over a sports stream. */}
+      {prefs.sportsOverlay && item.live && item.link && SPORT_TYPES.includes(item.link.type) ? (
+        <ScoreBug title={[item.title, item.subtitle].filter(Boolean).join(' ')} controlsShown={topBar} />
       ) : null}
 
       {line ? (

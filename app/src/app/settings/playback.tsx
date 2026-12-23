@@ -140,6 +140,21 @@ export default function PlaybackSettings() {
           value={prefs.autoSkipIntro}
           onChange={(v) => setPref('autoSkipIntro', v)}
         />
+        <ToggleRow
+          title="Live score on sports"
+          subtitle="A bitsports scorebug over live games (NHL, NFL, NBA, MLB, soccer…). Tap it to shrink it, hold it to open the game in bitsports."
+          value={prefs.sportsOverlay}
+          onChange={(v) => setPref('sportsOverlay', v)}
+        />
+        {prefs.sportsOverlay ? (
+          <ChoiceRow
+            title="Score delay"
+            subtitle="Streams run behind live. The scorebug waits this long so a goal never shows before you see it. Raise it if the score jumps ahead of the picture."
+            value={prefs.sportsDelay}
+            options={[0, 15, 30, 45, 60, 90, 120].map((v) => ({ value: v, label: v === 0 ? 'Live' : `${v} s` }))}
+            onChange={(v) => setPref('sportsDelay', v)}
+          />
+        ) : null}
       </Group>
 
       <SectionTitle>Subtitles</SectionTitle>

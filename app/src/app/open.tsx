@@ -7,6 +7,8 @@
  *   kind=book    key=<Play book key>             → plays it (else the Audiobooks tab)
  *                play=1                         → and starts playing (the home screen widget)
  *   kind=comic   key=<Play comic id>             → the comic (else the Comics tab)
+ *   kind=sport   q=<team or match>               → Sports tab, live sports, searched for it
+ *                                                  (bitsports' ▶ WATCH buttons)
  * Without an id, movies and shows are looked up by title (Cinemeta, no key).
  */
 import { Stack, router, useLocalSearchParams } from 'expo-router';
@@ -19,7 +21,7 @@ import { resumeLastBook, usePlayer } from '@/lib/player';
 import { getLibrary } from '@/lib/storage';
 import { getDownloadedBooks } from '@/lib/downloads';
 
-type Params = { kind?: string; id?: string; title?: string; poster?: string; season?: string; episode?: string; key?: string; play?: string };
+type Params = { kind?: string; id?: string; title?: string; poster?: string; season?: string; episode?: string; key?: string; play?: string; q?: string };
 
 async function findImdb(title: string, type: 'movie' | 'series') {
   const res = await fetch(`https://v3-cinemeta.strem.io/catalog/${type}/top/search=${encodeURIComponent(title)}.json`);
@@ -52,6 +54,11 @@ export default function OpenFromTracker() {
         } else router.replace('/audiobooks');
         return;
       }
+      if (p.kind === 'sport') {
+        // From bitsports: the Sports tab, on live sports, already searched for the team.
+        router.replace({ pathname: '/live', params: { kind: 'sports', q: p.q ?? title } });
+        return;
+      }
       if (p.kind === 'comic') {
         if (p.key) router.replace({ pathname: '/comics/[id]', params: { id: p.key } });
         else router.replace('/comics');
@@ -79,7 +86,7 @@ export default function OpenFromTracker() {
       }
       router.replace({ pathname: '/title', params: { type: 'series', id } });
     })().catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, [p.kind, p.id, p.title, p.poster, p.season, p.episode, p.key, p.play, openBook]);
+  }, [p.kind, p.id, p.title, p.poster, p.season, p.episode, p.key, p.play, p.q, openBook]);
 
   if (error) return <EmptyState icon="list" title="Open from Tracker" body={error} />;
   return (

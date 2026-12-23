@@ -92,6 +92,10 @@ export type Prefs = {
   sounds: boolean;
   /** Small buzzes on taps and toggles (phones only). */
   haptics: boolean;
+  /** Live score overlay (bitsports) on sports streams. */
+  sportsOverlay: boolean;
+  /** Seconds the scorebug waits, to match a stream that runs behind live (no spoilers). */
+  sportsDelay: number;
 };
 
 export const DEFAULT_PREFS: Prefs = {
@@ -126,6 +130,8 @@ export const DEFAULT_PREFS: Prefs = {
   comicDeleteRead: false,
   englishFirst: true,
   autoSkipIntro: false,
+  sportsOverlay: true,
+  sportsDelay: 30,
   torrentMode: 'auto',
   torrentWifiOnly: false,
   torrentVpnOnly: false,
