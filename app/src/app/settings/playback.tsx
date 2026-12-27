@@ -142,7 +142,7 @@ export default function PlaybackSettings() {
         />
         <ToggleRow
           title="Live score on sports"
-          subtitle="A bitsports scorebug over live games (NHL, NFL, NBA, MLB, soccer…). Tap it to shrink it, hold it to open the game in bitsports."
+          subtitle="A GoalPix scorebug over live games (NHL, NFL, NBA, MLB, soccer…). Tap it to shrink it, hold it to open the game in GoalPix."
           value={prefs.sportsOverlay}
           onChange={(v) => setPref('sportsOverlay', v)}
         />
