@@ -61,11 +61,11 @@ export function vividAccent(colours: Rgb[]): string | null {
   const best = Math.max(...weight);
   if (best < 0.05) return null;
   const h = (weight.indexOf(best) * 360) / HUES;
-  // Blues and purples look darker than they are: lift them.
-  const l = h > 210 && h < 300 ? 0.7 : 0.6;
+  // Blues and purples look darker than they are, yellows to cyans brighter: even them out.
+  const l = h > 210 && h < 300 ? 0.7 : h >= 45 && h < 200 ? 0.5 : 0.6;
   const part = (n: number) => {
     const k = (n + h / 30) % 12;
-    return Math.round(255 * (l - 0.9 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
+    return Math.round(255 * (l - 0.8 * Math.min(l, 1 - l) * Math.max(-1, Math.min(k - 3, 9 - k, 1))));
   };
   return '#' + [0, 8, 4].map((n) => part(n).toString(16).padStart(2, '0')).join('');
 }
@@ -86,20 +86,21 @@ const known = new Map<string, string | null>();
 
 /** An accent colour taken from `uri`; null until it's known, or when the picture has none. */
 export function usePosterAccent(uri?: string): string | null {
-  const [, redraw] = useState(0);
+  const [found, setFound] = useState<{ uri: string; accent: string | null }>();
   useEffect(() => {
     if (!uri || known.has(uri)) return;
     let live = true;
     (Platform.OS === 'web' ? webColours(uri) : Image.generateBlurhashAsync(uri, [4, 4]).then((h) => (h ? blurhashColours(h) : [])))
       .then(vividAccent)
       .catch(() => null)
-      .then((c) => {
-        known.set(uri, c);
-        if (live) redraw((n) => n + 1);
+      .then((accent) => {
+        known.set(uri, accent);
+        if (live) setFound({ uri, accent });
       });
     return () => {
       live = false;
     };
   }, [uri]);
-  return (uri && known.get(uri)) || null;
+  if (!uri) return null;
+  return found?.uri === uri ? found.accent : (known.get(uri) ?? null);
 }

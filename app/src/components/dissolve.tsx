@@ -1,7 +1,7 @@
 import { useEffect, useMemo } from 'react';
 import { Animated, Easing, StyleSheet, View, useWindowDimensions } from 'react-native';
 
-import { groupRuns, jitter, motionOff, useValue } from '@/components/fx';
+import { groupRuns, motionOff, useValue } from '@/components/fx';
 import { useColors } from '@/constants/theme';
 
 /** The blocks go in this many scattered handfuls. */
@@ -10,15 +10,19 @@ const MS = 280;
 /** Screens with their own way in (and nothing drawn over a video). */
 const OWN = new Set(['watch', 'player', 'comics/read']);
 
+/** 0..1, the same for a cell every time but with no pattern to see. */
+const scatter = (c: number, r: number) => Math.abs(Math.sin(c * 127.1 + r * 311.7) * 43758.5453) % 1;
+
 let play = () => {};
-let last: string | undefined;
+/** The screen in front. (The first one isn't announced: it's the tabs.) */
+let last = '(tabs)';
 
 /** For the root Stack: a dissolve each time another screen comes to the front. */
 export const dissolveListeners = ({ route }: { route: { name: string } }) => ({
   focus: () => {
     const from = last;
     last = route.name;
-    if (from && !OWN.has(from) && !OWN.has(route.name)) play();
+    if (!OWN.has(from) && !OWN.has(route.name)) play();
   },
 });
 
@@ -40,11 +44,11 @@ export function Dissolve() {
       play = () => {};
     };
   }, [t]);
-  const cell = Math.ceil(Math.max(width, height) / 16);
+  const cell = Math.ceil(Math.max(width, height) / 18);
   const groups = useMemo(
     () =>
       groupRuns(Math.ceil(width / cell), Math.ceil(height / cell), GROUPS, (c, r) =>
-        Math.floor(jitter(r * 31 + c * 7) * GROUPS),
+        Math.floor(scatter(c, r) * GROUPS),
       ),
     [width, height, cell],
   );
@@ -70,7 +74,7 @@ export function Dissolve() {
                   width: n * cell,
                   height: cell,
                   // A few lit ones among the last to go.
-                  backgroundColor: g === GROUPS - 1 && (r + c) % 3 === 0 ? Colors.accent : Colors.background,
+                  backgroundColor: g === GROUPS - 1 && scatter(r, c) < 0.25 ? Colors.accent : Colors.background,
                 }}
               />
             ))}

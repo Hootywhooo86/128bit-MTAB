@@ -301,7 +301,7 @@ const LOGO_BANDS = 8;
 /** The screen dissolves away in this many rings, from the middle out. */
 const SCREEN_RINGS = 8;
 // Same pseudo-random sprinkle each time, so it looks hand-placed rather than noisy.
-export const jitter = (i: number) => ((i * 73) % 97) / 97;
+const jitter = (i: number) => ((i * 73) % 97) / 97;
 
 type Run = { c: number; r: number; n: number };
 /**
