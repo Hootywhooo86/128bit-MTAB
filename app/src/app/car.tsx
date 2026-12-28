@@ -9,8 +9,12 @@ import { Pressable } from '@/components/focusable';
 import { useBounce, PixelSpinner } from '@/components/fx';
 import { EmptyState, formatTime } from '@/components/ui';
 import { PixelFont, Spacing, makeStyles, useColors } from '@/constants/theme';
-import { usePlayer } from '@/lib/player';
+import { useChapterClock, usePlayer } from '@/lib/player';
 import { usePrefs } from '@/lib/prefs';
+
+function TimeLeft() {
+  return <>{formatTime(useChapterClock().left)} left</>;
+}
 
 /**
  * Car mode: the audiobook player as a few giant tiles you can hit without looking.
@@ -28,7 +32,6 @@ export default function CarMode() {
 
   if (!p.book) return <EmptyState icon="headset-outline" title="Nothing playing" body="Pick a book from Audiobooks." />;
   const chapter = p.mark?.title ?? p.book.chapters[p.chapterIndex]?.title;
-  const left = Math.max(0, (p.mark ? (p.book.chapters[p.chapterIndex]?.marks?.[p.mark.index + 1]?.start ?? p.duration) : p.duration) - p.position);
 
   const play = (
     <Animated.View style={[wide ? { flex: 2 } : { flex: 3 }, { transform: [{ scale: playBounce.scale }] }]}>
@@ -61,7 +64,7 @@ export default function CarMode() {
             {p.book.title}
           </Text>
           <Text style={styles.chapter} numberOfLines={1}>
-            {chapter} · {formatTime(left)} left
+            {chapter} · <TimeLeft />
           </Text>
         </View>
         <Pressable onPress={() => router.back()} hitSlop={16} accessibilityLabel="Leave car mode" style={styles.close}>

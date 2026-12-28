@@ -28,7 +28,7 @@ import {
 import { Body, Button, Cover, EmptyState, Title, formatTime } from '@/components/ui';
 import { PixelFont, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
 import { getBookmarks, removeBookmark, type Bookmark } from '@/lib/bookmarks';
-import { usePlayer, type Sleep } from '@/lib/player';
+import { useChapterClock, usePlayer, usePlayerClock, type Sleep } from '@/lib/player';
 import type { PlayableBook } from '@/lib/types';
 import { usePrefs } from '@/lib/prefs';
 import { Pressable } from '@/components/focusable';
@@ -45,13 +45,41 @@ const SLEEP_CHOICES: { label: string; value: Sleep | 'minutes'; minutes?: number
 
 type Tab = 'chapters' | 'bookmarks';
 
+/** The bar and its times (with in-file chapters: through the current one). Ticks on its own. */
+function SeekBar() {
+  const styles = useStyles();
+  const { seekTo } = usePlayer();
+  const { start, length, at, left, fraction } = useChapterClock();
+  const [barWidth, setBarWidth] = useState(1);
+  const onSeek = (e: GestureResponderEvent) => {
+    if (length) seekTo(start + (e.nativeEvent.locationX / barWidth) * length);
+  };
+  return (
+    <View style={{ alignSelf: 'stretch', gap: Spacing.one }}>
+      <Pressable
+        onPress={onSeek}
+        onLayout={(e: LayoutChangeEvent) => setBarWidth(e.nativeEvent.layout.width || 1)}
+        style={{ paddingVertical: Spacing.two }}>
+        <PixelBar value={fraction} />
+      </Pressable>
+      <View style={styles.times}>
+        <Text style={styles.time}>{formatTime(at)}</Text>
+        <Text style={styles.time}>-{formatTime(left)}</Text>
+      </View>
+    </View>
+  );
+}
+
+function Now() {
+  return <>{formatTime(usePlayerClock().position)}</>;
+}
+
 export default function PlayerScreen() {
   const Colors = useColors();
   const styles = useStyles();
   const p = usePlayer();
   const { prefs, setPref } = usePrefs();
   const [lookOpen, setLookOpen] = useState(false);
-  const [barWidth, setBarWidth] = useState(1);
   const [tab, setTab] = useState<Tab>('chapters');
   const [bookmarks, setBookmarks] = useState<Bookmark[]>([]);
   const [noteOpen, setNoteOpen] = useState(false);
@@ -72,16 +100,6 @@ export default function PlayerScreen() {
   const book = p.book;
   const chapter = book.chapters[p.chapterIndex];
   const marks = chapter?.marks ?? [];
-
-  // With in-file chapters, the bar shows progress through the current one.
-  const segStart = p.mark?.start ?? 0;
-  const segEnd = p.mark ? (marks[p.mark.index + 1]?.start ?? p.duration) : p.duration;
-  const segPos = Math.max(0, p.position - segStart);
-  const segLen = Math.max(0, segEnd - segStart);
-
-  const onSeek = (e: GestureResponderEvent) => {
-    if (segLen) p.seekTo(segStart + (e.nativeEvent.locationX / barWidth) * segLen);
-  };
 
   const nextRate = RATES[(RATES.indexOf(p.rate) + 1) % RATES.length] ?? 1;
   const sleepIndex =
@@ -168,20 +186,7 @@ export default function PlayerScreen() {
     </View>
   );
 
-  const progress = (
-    <View style={{ alignSelf: 'stretch', gap: Spacing.one }}>
-      <Pressable
-        onPress={onSeek}
-        onLayout={(e: LayoutChangeEvent) => setBarWidth(e.nativeEvent.layout.width || 1)}
-        style={{ paddingVertical: Spacing.two }}>
-        <PixelBar value={segLen ? segPos / segLen : 0} />
-      </Pressable>
-      <View style={styles.times}>
-        <Text style={styles.time}>{formatTime(segPos)}</Text>
-        <Text style={styles.time}>-{formatTime(segLen - segPos)}</Text>
-      </View>
-    </View>
-  );
+  const progress = <SeekBar />;
 
   const big = wide ? 44 : 28;
   const controls = (
@@ -265,9 +270,6 @@ export default function PlayerScreen() {
     flipKey: `${p.chapterIndex}|${p.mark?.index ?? -1}`,
     playing: p.playing,
     loading: p.loading,
-    fraction: segLen ? Math.min(1, segPos / segLen) : 0,
-    posText: formatTime(segPos),
-    leftText: formatTime(Math.max(0, segLen - segPos)),
     skipBack: prefs.skipBack,
     skipForward: prefs.skipForward,
     hasNext: p.hasNext,
@@ -408,7 +410,7 @@ export default function PlayerScreen() {
           <View style={styles.modal}>
             <Title style={{ fontSize: 20 }}>Add bookmark</Title>
             <Body muted>
-              {p.mark?.title ?? chapter?.title} · {formatTime(p.position)}
+              {p.mark?.title ?? chapter?.title} · <Now />
             </Body>
             <TextInput
               style={styles.noteInput}

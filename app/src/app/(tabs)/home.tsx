@@ -7,7 +7,7 @@ import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, type Href } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps, type ReactNode } from 'react';
-import { ActivityIndicator, FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { dayLabel, useCalendar } from '@/components/calendar';
 import { Pressable } from '@/components/focusable';
@@ -27,7 +27,7 @@ import {
 import { HAS_BOOKS, HAS_COMICS } from '@/constants/tv';
 import { comicImage, getAllComicProgress, getComicLibrary, type Comic, type ReadProgress } from '@/lib/comics';
 import { getDownloadedBooks } from '@/lib/downloads';
-import { resumeLastBook, usePlayer } from '@/lib/player';
+import { resumeLastBook, usePlayer, usePlayerClock } from '@/lib/player';
 import { usePrefs } from '@/lib/prefs';
 import { bookFraction, getLibrary, getProgressMany, type Progress } from '@/lib/storage';
 import { asRowItems, getTrackerInProgress, getTrackerUpNext, trackerSignedIn, type TrackerItem, type TrackerRowItem } from '@/lib/tracker';
@@ -137,6 +137,20 @@ async function findLastBook(): Promise<LastBook | null> {
   return book ? { book, progress: progress[book.key] } : null;
 }
 
+/** How far through the book: live for the loaded one, else the saved spot. */
+function BookProgress({ book, saved }: { book: PlayableBook; saved: number | null }) {
+  const styles = useStyles();
+  const { chapterIndex, playing } = usePlayer();
+  const { position, duration } = usePlayerClock();
+  const fraction = saved ?? bookFraction(book, chapterIndex, position, duration);
+  return (
+    <>
+      <ProgressBar value={fraction} blocks={16} />
+      <Text style={styles.percent}>{`${Math.round(fraction * 100)}% · ${saved !== null ? 'READY' : playing ? 'PLAYING' : 'PAUSED'}`}</Text>
+    </>
+  );
+}
+
 function NowListening({ report }: { report: Report }) {
   const styles = useStyles();
   const Colors = useColors();
@@ -166,9 +180,6 @@ function NowListening({ report }: { report: Report }) {
   const chapterIndex = loaded ? player.chapterIndex : (last?.progress.chapter ?? 0);
   const chapter = book.chapters[chapterIndex];
   const part = loaded && player.mark ? player.mark.title : chapter?.title;
-  const fraction = loaded
-    ? bookFraction(book, player.chapterIndex, player.position, player.duration)
-    : (last?.progress.fraction ?? 0);
   const playing = loaded ? player.playing : false;
   const busy = (loaded && player.loading) || starting;
 
@@ -206,8 +217,7 @@ function NowListening({ report }: { report: Report }) {
             </Text>
           ) : null}
           <View style={{ marginTop: 'auto', gap: 4 }}>
-            <ProgressBar value={fraction} blocks={16} />
-            <Text style={styles.percent}>{`${Math.round(fraction * 100)}% · ${playing ? 'PLAYING' : loaded ? 'PAUSED' : 'READY'}`}</Text>
+            <BookProgress book={book} saved={loaded ? null : (last?.progress.fraction ?? 0)} />
           </View>
         </View>
         <Pressable
@@ -217,7 +227,7 @@ function NowListening({ report }: { report: Report }) {
           hitSlop={8}
           style={({ pressed }) => [styles.bigPlay, pressed && styles.pressed]}>
           {busy ? (
-            <ActivityIndicator color={Colors.accentText} />
+            <PixelSpinner size="small" color={Colors.accentText} />
           ) : (
             <Ionicons name={playing ? 'pause' : 'play'} size={34} color={Colors.accentText} style={playing ? undefined : { marginLeft: 4 }} />
           )}

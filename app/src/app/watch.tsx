@@ -60,6 +60,7 @@ import {
 } from '@/lib/video';
 import { Pressable } from '@/components/focusable';
 import { ScoreBug } from '@/components/score-bug';
+import { createClock, useClock, type Clock } from '@/lib/video-clock';
 import { SPORT_TYPES } from '@/lib/addons';
 
 const SAVE_EVERY_S = 10;
@@ -204,12 +205,8 @@ export default function WatchScreen() {
   }, [player]);
 
   const { status, error } = useEvent(player, 'statusChange', { status: player.status });
-  const { currentTime } = useEvent(player, 'timeUpdate', {
-    currentTime: 0,
-    currentLiveTimestamp: null,
-    currentOffsetFromLive: null,
-    bufferedPosition: 0,
-  });
+  // Time ticks go here, not into this screen's state: see lib/video-clock.ts.
+  const [clock] = useState(createClock);
   const resumedFor = useRef<string | null>(null);
   // Last known position/length. Leaving the screen releases the player before the
   // cleanups below run, and reading a released player throws (that crashed the app on
@@ -222,18 +219,21 @@ export default function WatchScreen() {
   useEffect(() => {
     const sub = player.addListener('timeUpdate', ({ currentTime: t }) => {
       if (switching.current) return;
-      known.current = { time: t, duration: safeDuration(player) || known.current.duration };
+      const d = safeDuration(player);
+      known.current = { time: t, duration: d || known.current.duration };
+      clock.set({ t, d });
     });
     return () => sub.remove();
-  }, [player]);
+  }, [player, clock]);
   const lastSaved = useRef(0);
   // A new item: its own clock from here (the old item's cleanups have run by now).
   useEffect(() => {
     if (!switching.current) return;
     switching.current = false;
     known.current = { time: 0, duration: 0 };
+    clock.set({ t: 0, d: 0 });
     lastSaved.current = 0;
-  }, [item]);
+  }, [item, clock]);
   /** Before swapping the video: the old one's exact spot, then the clock stops for it. */
   const freezeForSwitch = useCallback(() => {
     try {
@@ -349,11 +349,12 @@ export default function WatchScreen() {
     };
   }, [segKey, segLink, segReady]);
   const skipList = segments && segments.key === segKey ? segments.list : null;
-  const inSegment = skipList?.find(
-    (s) => s.kind !== 'outro' && currentTime >= s.start - 0.5 && currentTime < s.end - 2,
+  const segIndex = useClock(clock, ({ t }) =>
+    skipList ? skipList.findIndex((s) => s.kind !== 'outro' && t >= s.start - 0.5 && t < s.end - 2) : -1,
   );
-  const manualSkip =
-    !!segKey && skipList !== null && !skipList.some((s) => s.kind === 'intro') && currentTime > 2 && currentTime < MANUAL_WINDOW_S;
+  const inSegment = segIndex >= 0 ? skipList?.[segIndex] : undefined;
+  const canSkipByHand = !!segKey && skipList !== null && !skipList.some((s) => s.kind === 'intro');
+  const manualSkip = useClock(clock, ({ t }) => canSkipByHand && t > 2 && t < MANUAL_WINDOW_S);
   const skipTo = useCallback((t: number) => seekTo(player, t), [player]);
   // Auto-skip (Settings → Playback): once per segment.
   const autoSkip = prefs.autoSkipIntro && inSegment ? `${segKey}:${inSegment.start}` : null;
@@ -407,14 +408,14 @@ export default function WatchScreen() {
   const upNextId = upNext?.id;
   const itemSource = item?.source;
   const isLive = !!item?.live;
+  const mostlyDone = useClock(clock, ({ t, d }) => d > 0 && t / d >= 0.75);
+  const nearEnd = useClock(clock, ({ t, d }) => !!upNextId && d > 0 && d - t < NEXT_WINDOW_S);
   useEffect(() => {
-    if (isLive || !upNextId || nextPick.current?.id === upNextId) return;
-    const d = safeDuration(player);
-    if (!(d > 0) || currentTime / d < 0.75) return;
+    if (!mostlyDone || isLive || !upNextId || nextPick.current?.id === upNextId) return;
     const pick = pickNextStream(upNextId, itemSource);
     pick.catch(() => {});
     nextPick.current = { id: upNextId, at: Date.now(), pick };
-  }, [currentTime, upNextId, itemSource, isLive, player]);
+  }, [mostlyDone, upNextId, itemSource, isLive]);
 
   // No audiobook over a video: pause it on open, and again if it starts (or finishes
   // loading) while you watch.
@@ -808,10 +809,6 @@ export default function WatchScreen() {
 
   if (!item) return <EmptyState icon="play" title="Nothing to play" />;
 
-  const duration = safeDuration(player);
-  const nearEnd =
-    !!upNext && Number.isFinite(duration) && duration > 0 && duration - currentTime < NEXT_WINDOW_S;
-  const line = subtitle.kind === 'addon' ? cueAt(cues, currentTime - delay) : null;
   const hasTracks =
     !item.live || availableSubtitleTracks.length > 0 || availableAudioTracks.length > 1;
 
@@ -871,12 +868,8 @@ export default function WatchScreen() {
         <ScoreBug title={[item.title, item.subtitle].filter(Boolean).join(' ')} controlsShown={topBar} />
       ) : null}
 
-      {line ? (
-        <View style={styles.subtitleWrap} pointerEvents="none">
-          <Text style={[styles.plainSubtitleText, { fontSize: SUB_SIZES[prefs.subtitleSize] }]}>
-            {line}
-          </Text>
-        </View>
+      {subtitle.kind === 'addon' ? (
+        <SubtitleLine clock={clock} cues={cues} delay={delay} fontSize={SUB_SIZES[prefs.subtitleSize]} />
       ) : null}
 
       {topBar || status === 'error' ? (
@@ -932,7 +925,7 @@ export default function WatchScreen() {
           <Text style={styles.skipText}>{inSegment.kind === 'recap' ? 'SKIP RECAP ▶▶' : 'SKIP INTRO ▶▶'}</Text>
         </Pressable>
       ) : manualSkip && !inSegment ? (
-        <Pressable style={[styles.skipButton, styles.skipManual]} onPress={() => skipTo(currentTime + MANUAL_SKIP_S)} hasTVPreferredFocus={IS_TV}>
+        <Pressable style={[styles.skipButton, styles.skipManual]} onPress={() => skipTo(clock.get().t + MANUAL_SKIP_S)} hasTVPreferredFocus={IS_TV}>
           <Text style={styles.skipText}>+{MANUAL_SKIP_S}s ▶▶</Text>
         </Pressable>
       ) : null}
@@ -990,6 +983,18 @@ export default function WatchScreen() {
 
 /** "EPISODE" or "MOVIE" for the clear burst. */
 const kindLabel = (item: WatchItem | null) => (item?.link?.type === 'movie' ? 'MOVIE' : 'EPISODE');
+
+/** The addon subtitle for right now; redraws only when the line changes. */
+function SubtitleLine({ clock, cues, delay, fontSize }: { clock: Clock; cues: Cue[]; delay: number; fontSize: number }) {
+  const styles = useStyles();
+  const line = useClock(clock, ({ t }) => cueAt(cues, t - delay));
+  if (!line) return null;
+  return (
+    <View style={styles.subtitleWrap} pointerEvents="none">
+      <Text style={[styles.plainSubtitleText, { fontSize }]}>{line}</Text>
+    </View>
+  );
+}
 
 const useStyles = makeStyles((Colors) => ({
   clear: { position: 'absolute', top: 70, alignSelf: 'center', width: 260, height: 120, alignItems: 'center', justifyContent: 'center' },

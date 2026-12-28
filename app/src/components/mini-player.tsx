@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 
 import { Cover } from '@/components/ui';
 import { Spacing, makeStyles, useColors } from '@/constants/theme';
-import { usePlayer } from '@/lib/player';
+import { usePlayer, usePlayerClock } from '@/lib/player';
 import { Pressable } from '@/components/focusable';
 import { PixelSpinner } from '@/components/fx';
 
@@ -12,15 +12,12 @@ import { PixelSpinner } from '@/components/fx';
 export function MiniPlayer() {
   const Colors = useColors();
   const styles = useStyles();
-  const { book, playing, loading, position, duration, toggle } = usePlayer();
+  const { book, playing, loading, toggle } = usePlayer();
   if (!book) return null;
-  const fraction = duration ? Math.min(1, position / duration) : 0;
 
   return (
     <Pressable style={styles.wrap} onPress={() => router.push('/player')}>
-      <View style={styles.track}>
-        <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
-      </View>
+      <Progress />
       <View style={styles.row}>
         <Cover uri={book.cover} size={48} title={book.title} author={book.author} />
         <View style={{ flex: 1 }}>
@@ -51,6 +48,17 @@ export function MiniPlayer() {
         </Pressable>
       </View>
     </Pressable>
+  );
+}
+
+function Progress() {
+  const styles = useStyles();
+  const { position, duration } = usePlayerClock();
+  const fraction = duration ? Math.min(1, position / duration) : 0;
+  return (
+    <View style={styles.track}>
+      <View style={[styles.fill, { width: `${fraction * 100}%` }]} />
+    </View>
   );
 }
 

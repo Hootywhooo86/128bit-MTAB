@@ -25,6 +25,7 @@ import {
   createContext,
   useContext,
   useEffect,
+  useMemo,
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
@@ -793,8 +794,6 @@ type PlayerContextValue = {
   playing: boolean;
   loading: boolean;
   error: string | null;
-  position: number;
-  duration: number;
   rate: number;
   sleep: Sleep;
   playBook: (book: PlayableBook, chapter?: number) => Promise<void>;
@@ -823,6 +822,26 @@ export function usePlayer() {
   return ctx;
 }
 
+type PlayerClock = { position: number; duration: number };
+const ClockContext = createContext<PlayerClock>({ position: 0, duration: 0 });
+
+/**
+ * Where the book is, in seconds: changes twice a second while it plays, so only small parts
+ * that show the time should use it (everything else is in usePlayer, which stays put).
+ */
+export const usePlayerClock = () => useContext(ClockContext);
+
+/** The time through what the bar shows: the in-file chapter when the file has markers, else the file. */
+export function useChapterClock() {
+  const { book, chapterIndex, mark } = usePlayer();
+  const { position, duration } = usePlayerClock();
+  const start = mark?.start ?? 0;
+  const end = mark ? (book?.chapters[chapterIndex]?.marks?.[mark.index + 1]?.start ?? duration) : duration;
+  const length = Math.max(0, end - start);
+  const at = Math.max(0, position - start);
+  return { start, length, at, left: Math.max(0, length - at), fraction: length ? Math.min(1, at / length) : 0 };
+}
+
 export function PlayerProvider({ children }: { children: ReactNode }) {
   const player = getAudio();
   const status = useAudioPlayerStatus(player);
@@ -840,23 +859,25 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
 
   const { book, chapterIndex } = engine;
   const chapter = book?.chapters[chapterIndex];
-  const mark = currentMark(chapter, status.currentTime);
-  const marks = chapter?.marks ?? [];
-  const hasNext =
-    !!book &&
-    ((!!mark && mark.index + 1 < marks.length) || chapterIndex + 1 < book.chapters.length);
+  const markIndex = currentMark(chapter, status.currentTime)?.index ?? -1;
+  const { playing } = status;
+  const loading = engine.loading || (status.isBuffering && !status.playing);
+  const error = engine.error ?? status.error ?? null;
+  const { rate, sleep } = engine;
 
-  const value: PlayerContextValue = {
+  // Only rebuilt when something other than the time changes: the ticks go to ClockContext.
+  const value = useMemo<PlayerContextValue>(() => {
+    const marks = book?.chapters[chapterIndex]?.marks ?? [];
+    const mark = marks[markIndex] ? { ...marks[markIndex], index: markIndex } : null;
+    return {
     book,
     chapterIndex,
     mark,
-    playing: status.playing,
-    loading: engine.loading || (status.isBuffering && !status.playing),
-    error: engine.error ?? status.error ?? null,
-    position: status.currentTime,
-    duration: status.duration,
-    rate: engine.rate,
-    sleep: engine.sleep,
+    playing,
+    loading,
+    error,
+    rate,
+    sleep,
     playBook,
     openBook,
     playChapter: async (index: number) => {
@@ -865,7 +886,7 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     jumpTo,
     next,
     previous,
-    hasNext,
+    hasNext: !!book && ((!!mark && mark.index + 1 < marks.length) || chapterIndex + 1 < book.chapters.length),
     hasPrevious: !!book,
     toggle: () => (wantsToPlay(player) ? player.pause() : void resume()),
     pause: () => player.pause(),
@@ -884,11 +905,19 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       await storeBookmark(book.key, {
         chapter: chapterIndex,
         position: player.currentTime,
-        label: mark?.title ?? chapter?.title ?? `Chapter ${chapterIndex + 1}`,
+        label: mark?.title ?? book.chapters[chapterIndex]?.title ?? `Chapter ${chapterIndex + 1}`,
         note: note?.trim() || undefined,
       });
     },
-  };
+    };
+  }, [book, chapterIndex, markIndex, playing, loading, error, rate, sleep, player]);
 
-  return <PlayerContext.Provider value={value}>{children}</PlayerContext.Provider>;
+  const { currentTime: position, duration } = status;
+  const clock = useMemo(() => ({ position, duration }), [position, duration]);
+
+  return (
+    <PlayerContext.Provider value={value}>
+      <ClockContext.Provider value={clock}>{children}</ClockContext.Provider>
+    </PlayerContext.Provider>
+  );
 }

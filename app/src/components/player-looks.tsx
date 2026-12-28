@@ -12,9 +12,10 @@ import { Animated, Easing, Modal, ScrollView, StyleSheet, Text, View } from 'rea
 import { Pressable } from '@/components/focusable';
 import { IS_TV } from '@/constants/tv';
 import { motionOff, useBounce, PixelSpinner } from '@/components/fx';
-import { Cover } from '@/components/ui';
+import { Cover, formatTime } from '@/components/ui';
 import { Pixel, PixelFont, PixelFontBold, Spacing, useColors } from '@/constants/theme';
 import { useCover } from '@/lib/covers';
+import { useChapterClock } from '@/lib/player';
 import type { PlayableBook } from '@/lib/types';
 
 export type CassetteSkin = 'classic' | 'cover' | 'clear' | 'neon' | 'sport';
@@ -41,10 +42,6 @@ export type LookProps = {
   flipKey: string;
   playing: boolean;
   loading: boolean;
-  /** 0..1 through the chapter, and its times. */
-  fraction: number;
-  posText: string;
-  leftText: string;
   skipBack: number;
   skipForward: number;
   hasNext: boolean;
@@ -59,6 +56,57 @@ export type LookProps = {
   rateLabel: string;
   onBookmark: () => void;
 };
+
+// --- The parts that tick with the book (the rest of a look only redraws when something changes) ---
+
+/** The tape between the reels. */
+function Tape() {
+  const { fraction } = useChapterClock();
+  return (
+    <>
+      <View style={{ flex: Math.max(0.05, 1 - fraction), backgroundColor: '#3B2A1E' }} />
+      <View style={{ width: 2 }} />
+      <View style={{ flex: Math.max(0.05, fraction), backgroundColor: '#3B2A1E' }} />
+    </>
+  );
+}
+
+/** The cassette deck's counter: time, ten blocks, time left. */
+function Counter({ color }: { color: string }) {
+  const { at, left, fraction } = useChapterClock();
+  return (
+    <>
+      <Text style={[s.counterTime, { color }]}>{formatTime(at)}</Text>
+      <View style={{ flexDirection: 'row', gap: 2 }}>
+        {Array.from({ length: 10 }, (_, i) => (
+          <View key={i} style={{ width: 7, height: 12, backgroundColor: color, opacity: i < Math.round(fraction * 10) ? 1 : 0.2 }} />
+        ))}
+      </View>
+      <Text style={[s.counterLeft, { color }]}>-{formatTime(left)}</Text>
+    </>
+  );
+}
+
+/** The handheld's LCD: twelve blocks, and the times. */
+function LcdBlocks() {
+  const filled = Math.round(useChapterClock().fraction * 12);
+  return (
+    <>
+      {Array.from({ length: 12 }, (_, i) => (
+        <View key={i} style={{ width: 8, height: 8, backgroundColor: i < filled ? LCD.ink : LCD.mid }} />
+      ))}
+    </>
+  );
+}
+
+function LcdTime() {
+  const { at, left } = useChapterClock();
+  return (
+    <>
+      {formatTime(at)} / -{formatTime(left)}
+    </>
+  );
+}
 
 // --- Shared motion --------------------------------------------------------------------------------
 
@@ -202,8 +250,6 @@ export function HandheldLook(props: LookProps) {
       Animated.timing(blink, { toValue: 1, duration: 140, useNativeDriver: true }),
     ]).start();
   }, [props.flipKey, blink]);
-  const blocks = 12;
-  const filled = Math.round(props.fraction * blocks);
   const pad = (dir: 'up' | 'down' | 'left' | 'right', onPress: () => void, label: string, text: string, disabled?: boolean) => (
     <Key
       onPress={onPress}
@@ -236,12 +282,10 @@ export function HandheldLook(props: LookProps) {
               CH {props.chapterNo}/{props.chapterCount} {props.chapterTitle.toUpperCase()}
             </Text>
             <Text style={s.lcdText}>
-              {props.posText} / -{props.leftText} {props.playing ? '▶' : '❚❚'}
+              <LcdTime /> {props.playing ? '▶' : '❚❚'}
             </Text>
             <View style={{ flexDirection: 'row', gap: 2, marginTop: 4 }}>
-              {Array.from({ length: blocks }, (_, i) => (
-                <View key={i} style={{ width: 8, height: 8, backgroundColor: i < filled ? LCD.ink : LCD.mid }} />
-              ))}
+              <LcdBlocks />
             </View>
           </View>
         </Animated.View>
@@ -362,9 +406,7 @@ export function CassetteLook({ skin, ...props }: LookProps & { skin: CassetteSki
             <Reel playing={props.playing} size={52} hub={k.hub} rim={k.rim} spokes={k.spokes} />
             {/* The tape between the reels: more on the right as the chapter goes on. */}
             <View style={{ flex: 1, height: 18, marginHorizontal: 6, flexDirection: 'row' }}>
-              <View style={{ flex: Math.max(0.05, 1 - props.fraction), backgroundColor: '#3B2A1E' }} />
-              <View style={{ width: 2 }} />
-              <View style={{ flex: Math.max(0.05, props.fraction), backgroundColor: '#3B2A1E' }} />
+              <Tape />
             </View>
             <Reel playing={props.playing} size={52} hub={k.hub} rim={k.rim} spokes={k.spokes} />
           </View>
@@ -376,13 +418,7 @@ export function CassetteLook({ skin, ...props }: LookProps & { skin: CassetteSki
         </Animated.View>
         {/* Counter. */}
         <View style={[s.counter, { backgroundColor: k.lcd }]}>
-          <Text style={[s.counterTime, { color: k.lcdText }]}>{props.posText}</Text>
-          <View style={{ flexDirection: 'row', gap: 2 }}>
-            {Array.from({ length: 10 }, (_, i) => (
-              <View key={i} style={{ width: 7, height: 12, backgroundColor: k.lcdText, opacity: i < Math.round(props.fraction * 10) ? 1 : 0.2 }} />
-            ))}
-          </View>
-          <Text style={[s.counterLeft, { color: k.lcdText }]}>-{props.leftText}</Text>
+          <Counter color={k.lcdText} />
         </View>
       </View>
       {/* Deck keys. */}
