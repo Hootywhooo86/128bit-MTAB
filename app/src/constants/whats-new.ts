@@ -22,6 +22,13 @@ export const WHATS_NEW: { title: string; notes: WhatsNewNote[] }[] = [
     ],
   },
   {
+    title: 'Say hi to GoalPix',
+    notes: [
+      { icon: 'football-outline', title: 'bitsports is now GoalPix', text: 'Our hockey app has a new name and a goal light logo.' },
+      { icon: 'tv-outline', title: 'GoalPix scorebug', text: 'The same live score over your game. Hold it to open the game in GoalPix.' },
+    ],
+  },
+  {
     title: 'Game night',
     notes: [
       { icon: 'football-outline', title: 'Sports by league', text: 'Today’s games and scores, with your streams under each game.' },

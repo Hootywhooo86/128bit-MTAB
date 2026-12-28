@@ -1,5 +1,5 @@
 /**
- * The bitsports scorebug over a live sports stream, broadcast style. NHL games read the
+ * The GoalPix scorebug over a live sports stream, broadcast style. NHL games read the
  * official NHL feed (bitsports' own): score, shots, period and a clock that ticks between
  * updates, power plays and empty nets, and a GOAL banner with the scorer. Other leagues get
  * the same bug from ESPN's scoreboard.
@@ -8,7 +8,7 @@
  * Score delay): it keeps a short history and shows what was true that many seconds ago,
  * so a goal never shows before you see it.
  *
- * Tap to shrink it to the score line; hold it to open the game in bitsports.
+ * Tap to shrink it to the score line; hold it to open the game in GoalPix.
  */
 import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Linking, StyleSheet, Text, View } from 'react-native';
@@ -106,7 +106,7 @@ export function ScoreBug({ title, controlsShown }: { title: string; controlsShow
     return (
       <View style={[styles.wrap, { top }]} pointerEvents="none">
         <View style={styles.bug}>
-          <Text style={styles.sync}>BITSPORTS · SYNCING TO YOUR STREAM {left > 0 ? `${left}S` : ''}</Text>
+          <Text style={styles.sync}>GOALPIX · SYNCING TO YOUR STREAM {left > 0 ? `${left}S` : ''}</Text>
         </View>
       </View>
     );
@@ -119,7 +119,7 @@ export function ScoreBug({ title, controlsShown }: { title: string; controlsShow
     <EspnBug s={shown.espn} small={small} />
   );
   const open = () => Linking.openURL(bitsportsLink(shown.espn)).catch(() => {});
-  const label = `${shown.espn.away.name} ${shown.nhl?.away.score ?? shown.espn.away.score}, ${shown.espn.home.name} ${shown.nhl?.home.score ?? shown.espn.home.score}. Hold to open in bitsports.`;
+  const label = `${shown.espn.away.name} ${shown.nhl?.away.score ?? shown.espn.away.score}, ${shown.espn.home.name} ${shown.nhl?.home.score ?? shown.espn.home.score}. Hold to open in GoalPix.`;
 
   return (
     <View style={[styles.wrap, { top }]} pointerEvents="box-none">
@@ -194,7 +194,7 @@ function NhlBug({ s, lagMs, small }: { s: NhlSnapshot; lagMs: number; small: boo
               <Text style={[styles.badgeText, { color: '#000' }]}>EMPTY NET {s.emptyNet}</Text>
             </View>
           ) : null}
-          <Text style={styles.brand}>BITSPORTS</Text>
+          <Text style={styles.brand}>GOALPIX</Text>
         </View>
       )}
     </View>
@@ -280,7 +280,7 @@ function EspnBug({ s, small }: { s: LiveScore; small: boolean }) {
       </View>
       {small ? null : (
         <View style={styles.subRow}>
-          <Text style={styles.brand}>BITSPORTS</Text>
+          <Text style={styles.brand}>GOALPIX</Text>
         </View>
       )}
     </View>

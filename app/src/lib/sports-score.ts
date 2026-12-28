@@ -155,7 +155,7 @@ export async function findScore(title: string): Promise<LiveScore | null> {
   return null;
 }
 
-/** bitsports, the family's sports app (its Android app answers bitsports://game). */
+/** GoalPix, the family's sports app, was called bitsports: every version of it answers bitsports://game. */
 export function bitsportsLink(s: LiveScore) {
   const q = new URLSearchParams({ league: s.league, away: s.away.name, home: s.home.name });
   return `bitsports://game?${q.toString()}`;
