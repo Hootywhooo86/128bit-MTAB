@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Alert } from '@/lib/dialog';
 import { ComicDownloadsList } from '@/components/comic-downloads-list';
 import { VideoDownloads } from '@/components/video-downloads';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -19,10 +20,6 @@ import { Pressable } from '@/components/focusable';
 import { IS_TV } from '@/constants/tv';
 
 function confirm(title: string, message: string, onConfirm: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: onConfirm },

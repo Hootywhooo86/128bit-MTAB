@@ -1,7 +1,8 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Alert } from '@/lib/dialog';
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { Button, Input } from '@/components/ui';
 import { Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -34,10 +35,6 @@ export default function PlaylistsSettings() {
       await removePlaylist(p.id);
       load();
     };
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Remove ${p.name}?`)) go();
-      return;
-    }
     Alert.alert('Remove playlist', p.name, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: go },

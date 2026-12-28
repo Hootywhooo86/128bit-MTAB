@@ -12,6 +12,8 @@ import { useEffect, useMemo, useState } from 'react';
 import { AppState, Text, View } from 'react-native';
 
 import { Pixel, PixelFontBold, useColors } from '@/constants/theme';
+import { DialogHost } from '@/components/dialog-host';
+import { Dissolve, dissolveListeners } from '@/components/dissolve';
 import { BootSplash, FxOverlay } from '@/components/fx';
 import { FirstRunPopups } from '@/components/welcome';
 import { HAS_BOOKS, IS_TV } from '@/constants/tv';
@@ -259,7 +261,9 @@ function AppNavigator() {
       <ThemeProvider value={theme}>
         <StatusBar style="light" />
         <Stack
+          screenListeners={dissolveListeners}
           screenOptions={{
+            animation: 'none', // the pixel dissolve (below) does it
             // Screens underneath (e.g. the tabs while a title or the player is open) stop
             // re-rendering until they're shown again.
             freezeOnBlur: true,
@@ -282,6 +286,7 @@ function AppNavigator() {
             options={{
               headerShown: false,
               presentation: 'fullScreenModal',
+              animation: 'fade',
               orientation: 'all',
               contentStyle: noRule,
             }}
@@ -290,7 +295,7 @@ function AppNavigator() {
           <Stack.Screen name="comics/[id]" options={{ title: '' }} />
           <Stack.Screen
             name="comics/read"
-            options={{ headerShown: false, presentation: 'fullScreenModal', orientation: 'all', contentStyle: noRule }}
+            options={{ headerShown: false, presentation: 'fullScreenModal', animation: 'fade', orientation: 'all', contentStyle: noRule }}
           />
           <Stack.Screen name="trakt" options={{ title: 'Trakt library' }} />
           <Stack.Screen name="tracker" options={{ title: '128bit Tracker' }} />
@@ -320,12 +325,14 @@ function AppNavigator() {
           <Stack.Screen name="audiobooks/abs-item" options={{ title: '' }} />
           <Stack.Screen name="book" options={{ title: '' }} />
           <Stack.Screen name="cloud/[kind]/[id]" options={{ title: '' }} />
-          <Stack.Screen name="player" options={{ presentation: 'modal', title: 'Now playing' }} />
+          <Stack.Screen name="player" options={{ presentation: 'modal', animation: 'slide_from_bottom', title: 'Now playing' }} />
         </Stack>
+        <Dissolve />
         {/* Over everything: "BOOK COMPLETE!", the sleep timer's CRT switch-off, and the boot splash. */}
         <FxOverlay />
         {/* First launch: the welcome tour; after an update: What's new. */}
         <FirstRunPopups />
+        <DialogHost />
         <BootSplash />
       </ThemeProvider>
     </PlayerProvider>

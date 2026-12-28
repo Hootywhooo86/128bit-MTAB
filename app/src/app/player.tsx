@@ -1,11 +1,10 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { router } from 'expo-router';
 import { memo, useCallback, useEffect, useMemo, useState, type ComponentProps } from 'react';
 import {
-  Alert,
   Animated,
   Modal,
-  Platform,
   ScrollView,
   Text,
   TextInput,
@@ -127,10 +126,6 @@ export default function PlayerScreen() {
 
   const deleteBookmark = (b: Bookmark) => {
     const go = async () => setBookmarks(await removeBookmark(book.key, b.id));
-    if (Platform.OS === 'web') {
-      if (window.confirm('Delete this bookmark?')) go();
-      return;
-    }
     Alert.alert('Delete bookmark', b.note ?? b.label, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Delete', style: 'destructive', onPress: go },

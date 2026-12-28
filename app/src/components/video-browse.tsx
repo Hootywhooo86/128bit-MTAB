@@ -1,3 +1,4 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router, useFocusEffect, useLocalSearchParams } from 'expo-router';
@@ -5,9 +6,7 @@ import { useCallback, useEffect, useState } from 'react';
 import {
   BackHandler,
   Animated,
-  Alert,
   FlatList,
-  Platform,
   StyleSheet,
   Text,
   View,
@@ -239,10 +238,6 @@ export function ContinueWatchingRow({ type, onCount }: { type?: string; onCount?
       }
     };
     const label = item.subtitle ? `${item.title} · ${item.subtitle}` : item.title;
-    if (Platform.OS === 'web') {
-      if (window.confirm(`Remove ${label} from Continue watching?`)) go();
-      return;
-    }
     Alert.alert('Remove from Continue watching', label, [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Remove', style: 'destructive', onPress: go },

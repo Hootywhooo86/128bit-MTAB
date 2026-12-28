@@ -38,7 +38,7 @@ AccessibilityInfo.addEventListener?.('reduceMotionChanged', (v) => {
 });
 export const motionOff = () => reduceMotion;
 
-const useValue = (start: number) => useState(() => new Animated.Value(start))[0];
+export const useValue = (start: number) => useState(() => new Animated.Value(start))[0];
 
 // --- Press squash ------------------------------------------------------------------------------
 
@@ -301,14 +301,14 @@ const LOGO_BANDS = 8;
 /** The screen dissolves away in this many rings, from the middle out. */
 const SCREEN_RINGS = 8;
 // Same pseudo-random sprinkle each time, so it looks hand-placed rather than noisy.
-const jitter = (i: number) => ((i * 73) % 97) / 97;
+export const jitter = (i: number) => ((i * 73) % 97) / 97;
 
 type Run = { c: number; r: number; n: number };
 /**
  * Cells of a grid grouped by `groupOf`, with side-by-side cells of a group in a row joined
  * into one block: each group is drawn as a few plain views and animated as one.
  */
-function groupRuns(cols: number, rows: number, groups: number, groupOf: (c: number, r: number) => number) {
+export function groupRuns(cols: number, rows: number, groups: number, groupOf: (c: number, r: number) => number) {
   const out: Run[][] = Array.from({ length: groups }, () => []);
   for (let r = 0; r < rows; r++) {
     let start = 0;

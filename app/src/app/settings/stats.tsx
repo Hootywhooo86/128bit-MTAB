@@ -1,7 +1,8 @@
+import { Alert } from '@/lib/dialog';
 import { IS_TV } from '@/constants/tv';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Alert, Platform, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { Group, Row, SectionTitle, SettingsPage } from '@/components/settings-ui';
 import { PixelFontBold, Radius, Spacing, makeStyles, useColors } from '@/constants/theme';
@@ -72,10 +73,6 @@ export default function StatsScreen() {
       await resetStats();
       setStats(JSON.parse(JSON.stringify(await getStats())));
     };
-    if (Platform.OS === 'web') {
-      if (window.confirm('Reset all statistics?')) go();
-      return;
-    }
     Alert.alert('Reset statistics', IS_TV ? 'This clears all watching stats.' : 'This clears all listening, watching and reading stats.', [
       { text: 'Cancel', style: 'cancel' },
       { text: 'Reset', style: 'destructive', onPress: go },

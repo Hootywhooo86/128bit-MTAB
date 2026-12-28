@@ -1,7 +1,8 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Alert, FlatList, Platform, Text, View } from 'react-native';
+import { FlatList, Text, View } from 'react-native';
 
 import { PhoneButton, TorboxButton, useBookDownload } from '@/components/torbox-button';
 import { Body, Button, Cover, EmptyState, Input } from '@/components/ui';
@@ -26,10 +27,6 @@ import { Pressable } from '@/components/focusable';
 import { usePlayer } from '@/lib/player';
 
 function confirmRemove(title: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`Remove ${title} from Wanted?`)) onYes();
-    return;
-  }
   Alert.alert('Remove from Wanted', title, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: onYes },

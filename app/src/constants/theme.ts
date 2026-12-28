@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { createContext, useContext, useMemo } from 'react';
 import { StyleSheet } from 'react-native';
 
 import { IS_TV } from '@/constants/tv';
@@ -54,13 +54,16 @@ export function textOn(hex: string) {
   return 0.299 * r + 0.587 * g + 0.114 * b > 0.6 ? '#000000' : '#FFFFFF';
 }
 
+/** An accent (#rrggbb) for everything inside, instead of the user's: a show's page takes its poster's. */
+export const AccentOverride = createContext<string | null>(null);
+
 /** The current palette. Re-renders when the user changes theme. */
 export function useColors(): Palette {
   const { prefs } = usePrefs();
-  return useMemo(
-    () => buildPalette(prefs.accent, prefs.amoled, prefs.customAccent),
-    [prefs.accent, prefs.amoled, prefs.customAccent],
-  );
+  const override = useContext(AccentOverride);
+  const accent = override ? 'custom' : prefs.accent;
+  const custom = override ?? prefs.customAccent;
+  return useMemo(() => buildPalette(accent, prefs.amoled, custom), [accent, prefs.amoled, custom]);
 }
 
 /**

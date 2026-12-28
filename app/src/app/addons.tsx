@@ -1,7 +1,8 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { useState, type ComponentProps } from 'react';
-import { Alert, Linking, Modal, Platform, Text, View } from 'react-native';
+import { Linking, Modal, Text, View } from 'react-native';
 
 import { Chip, SectionTitle, SettingsPage, ThemedSwitch } from '@/components/settings-ui';
 import { Button, Input } from '@/components/ui';
@@ -39,10 +40,6 @@ const TYPE_LABELS: Record<string, string> = {
 };
 
 function confirm(message: string, onConfirm: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onConfirm();
-    return;
-  }
   Alert.alert('Remove addon', message, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Remove', style: 'destructive', onPress: onConfirm },

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Alert, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
+import { Alert } from '@/lib/dialog';
 import { ChoiceRow, Group, Row, SectionTitle, ToggleRow } from '@/components/settings-ui';
 import { formatBytes } from '@/components/ui';
 import { Spacing, makeStyles } from '@/constants/theme';

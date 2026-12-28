@@ -15,10 +15,11 @@ import { CalendarButton } from '@/components/calendar';
 import { PixelBlock, PixelPlay } from '@/components/pixel-art';
 import { MoreLikeThis, PixflowLinks, RatingsRow, TmdbDetails, useEnrichment } from '@/components/title-extras';
 import { Body, EmptyState, Title, PixelLoading } from '@/components/ui';
-import { PixelFont, Radius, Spacing, TvRowPad, TwoPaneWidth, makeStyles, tvFont, useColors } from '@/constants/theme';
+import { AccentOverride, PixelFont, Radius, Spacing, TvRowPad, TwoPaneWidth, makeStyles, tvFont, useColors } from '@/constants/theme';
 import { IS_TV } from '@/constants/tv';
 import Ionicons from '@/components/pixel-icons';
 import { fetchMeta } from '@/lib/addons';
+import { usePosterAccent } from '@/lib/poster-colour';
 import { kitsuMeta } from '@/lib/kitsu';
 import { getActiveAddons } from '@/lib/storage';
 import type { Episode, MetaDetail } from '@/lib/types';
@@ -53,6 +54,17 @@ const PLAY_HEIGHT = 56;
  * from PLAY (so the page stays quick when you only want to add it to a list).
  */
 export default function TitleScreen() {
+  // The page takes its accent colour from the poster.
+  const [art, setArt] = useState<string>();
+  const accent = usePosterAccent(art);
+  return (
+    <AccentOverride value={accent}>
+      <TitlePage onArt={setArt} />
+    </AccentOverride>
+  );
+}
+
+function TitlePage({ onArt }: { onArt: (uri?: string) => void }) {
   const Colors = useColors();
   const styles = useStyles();
   const { type, id, addon } = useLocalSearchParams<{
@@ -146,9 +158,12 @@ export default function TitleScreen() {
       .then((addons) => fetchMeta(addons, type, id, addon))
       // A Kitsu search result no addon can show: Kitsu's own details (so Tracker buttons work).
       .catch((e) => (id.startsWith('kitsu:') ? kitsuMeta(id) : Promise.reject(e)))
-      .then(setMeta)
+      .then((m) => {
+        setMeta(m);
+        onArt(m.poster ?? m.background);
+      })
       .catch((e) => setError(e instanceof Error ? e.message : String(e)));
-  }, [type, id, addon]);
+  }, [type, id, addon, onArt]);
   useEffect(() => {
     if (!trakt || !meta || imdb) return;
     traktLink(id, meta, type === 'movie' ? 'movie' : 'show').then(setImdb, () => setImdb(null));

@@ -12,6 +12,16 @@ export type WhatsNewNote = { icon: IconName; title: string; text: string; books?
  */
 export const WHATS_NEW: { title: string; notes: WhatsNewNote[] }[] = [
   {
+    title: 'Sharper pixels',
+    notes: [
+      { icon: 'star', title: 'New icons', text: 'All 92 redrawn with twice the pixels, light and shade.' },
+      { icon: 'color-palette', title: 'Poster colours', text: 'Each movie and show page takes its colour from the poster.' },
+      { icon: 'apps-outline', title: 'Pixel dissolve', text: 'Screens change in a scatter of blocks.' },
+      { icon: 'information-circle', title: 'Pixel pop-ups', text: 'No more plain Android boxes.' },
+      { icon: 'play-forward', title: 'Smoother playing', text: 'Far less redrawing while something plays.' },
+    ],
+  },
+  {
     title: 'Game night',
     notes: [
       { icon: 'football-outline', title: 'Sports by league', text: 'Today’s games and scores, with your streams under each game.' },

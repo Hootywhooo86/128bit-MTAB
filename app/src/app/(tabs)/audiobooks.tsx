@@ -1,7 +1,6 @@
 import { router, useFocusEffect, useNavigation } from 'expo-router';
 import { useCallback, useEffect, useLayoutEffect, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Platform,
   StyleSheet,
@@ -9,6 +8,7 @@ import {
   View,
 } from 'react-native';
 
+import { Alert } from '@/lib/dialog';
 import { AudiobookSearch } from '@/components/audiobook-search';
 import { BookRow } from '@/components/book-row';
 import { HeaderButtons } from '@/components/header-buttons';
@@ -61,10 +61,6 @@ function downloadInfo(d?: BookDownload) {
 }
 
 function confirm(title: string, message: string, action: string, onConfirm: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`${title}\n\n${message}`)) onConfirm();
-    return;
-  }
   Alert.alert(title, message, [
     { text: 'Cancel', style: 'cancel' },
     { text: action, style: 'destructive', onPress: onConfirm },

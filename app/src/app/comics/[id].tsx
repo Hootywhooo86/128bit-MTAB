@@ -1,9 +1,9 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { Stack, router, useFocusEffect, useLocalSearchParams } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import {
-  Alert,
   FlatList,
   Linking,
   Platform,
@@ -129,7 +129,7 @@ export default function ComicScreen() {
       options[0].onPress();
       return;
     }
-    Alert.alert(chapterLabel(item), undefined, [...options, { text: 'Cancel', onPress: async () => {} }]);
+    Alert.alert(chapterLabel(item), undefined, [...options, { text: 'Cancel', style: 'cancel' }]);
   }
   const list = chapters ? (newestFirst ? [...chapters].reverse() : chapters) : [];
   // Continue: where you stopped, or the first chapter you haven't finished.

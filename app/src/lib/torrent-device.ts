@@ -9,8 +9,9 @@
  */
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { requireOptionalNativeModule } from 'expo';
-import { Alert, PermissionsAndroid, Platform } from 'react-native';
+import { PermissionsAndroid, Platform } from 'react-native';
 
+import { Alert } from '@/lib/dialog';
 import { readPrefs } from './prefs';
 import { getTorboxKey } from './storage';
 

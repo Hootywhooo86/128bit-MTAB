@@ -1,8 +1,9 @@
+import { Alert } from '@/lib/dialog';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useCallback, useEffect, useState, type ComponentProps } from 'react';
-import { Alert, FlatList, Platform, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
+import { FlatList, ScrollView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 
 import { useTraktConnected } from '@/components/trakt-actions';
 import { Button, EmptyState, Input } from '@/components/ui';
@@ -74,10 +75,6 @@ type IconName = ComponentProps<typeof Ionicons>['name'];
 type Row = { item: TraktItem; action?: { icon: IconName; label: string; run: () => Promise<unknown> }; note?: string };
 
 function confirm(message: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(message)) onYes();
-    return;
-  }
   Alert.alert('Trakt', message, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'OK', style: 'destructive', onPress: onYes },

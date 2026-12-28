@@ -1,9 +1,10 @@
+import { Alert } from '@/lib/dialog';
 import { IS_TV } from '@/constants/tv';
 import Ionicons from '@/components/pixel-icons';
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useEffect, useState } from 'react';
-import { Alert, Platform, StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { SectionTitle } from '@/components/settings-ui';
 import { ProgressBar, formatBytes } from '@/components/ui';
@@ -21,10 +22,6 @@ import {
 import { Pressable } from '@/components/focusable';
 
 function confirmDelete(title: string, onYes: () => void) {
-  if (Platform.OS === 'web') {
-    if (window.confirm(`Delete ${title}?`)) onYes();
-    return;
-  }
   Alert.alert('Delete download', title, [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: onYes },

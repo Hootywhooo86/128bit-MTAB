@@ -72,7 +72,7 @@ export function FirstRunPopups() {
 // --- Shared pixel pieces ------------------------------------------------------------------------
 
 /** A pixel window over a dimmed screen. */
-function PixelDialog({ visible, onBack, children }: { visible: boolean; onBack: () => void; children: ReactNode }) {
+export function PixelDialog({ visible, onBack, children }: { visible: boolean; onBack: () => void; children: ReactNode }) {
   const styles = useStyles();
   const { height } = useWindowDimensions();
   return (
@@ -88,28 +88,30 @@ function PixelDialog({ visible, onBack, children }: { visible: boolean; onBack: 
 }
 
 /** A big arcade button: pressing pushes it into its shadow; the remote's focus rings it. */
-function BigButton({
+export function BigButton({
   label,
   icon,
   onPress,
   primary,
+  danger,
   focus,
 }: {
   label: string;
   icon?: IconName;
   onPress: () => void;
   primary?: boolean;
+  danger?: boolean;
   focus?: boolean;
 }) {
   const Colors = useColors();
   const styles = useStyles();
-  const color = primary ? Colors.accentText : Colors.text;
+  const color = primary ? Colors.accentText : danger ? Colors.danger : Colors.text;
   return (
     <Pressable
       accessibilityRole="button"
       hasTVPreferredFocus={IS_TV && focus}
       onPress={onPress}
-      style={({ pressed }) => [styles.bigButton, primary ? styles.bigPrimary : styles.bigSecondary, pressed && styles.pressed]}>
+      style={({ pressed }) => [styles.bigButton, primary ? styles.bigPrimary : styles.bigSecondary, danger && styles.bigDanger, pressed && styles.pressed]}>
       {icon ? <Ionicons name={icon} size={IS_TV ? 26 : 20} color={color} /> : null}
       <Text style={[styles.bigLabel, { color }]}>{label}</Text>
     </Pressable>
@@ -452,6 +454,7 @@ const useStyles = makeStyles((Colors) => ({
   },
   bigPrimary: { backgroundColor: Colors.accent, borderColor: Colors.text },
   bigSecondary: { backgroundColor: Colors.surfaceRaised, borderColor: Colors.border },
+  bigDanger: { borderColor: Colors.danger },
   bigLabel: { fontFamily: PixelFontBold, fontSize: IS_TV ? 26 : 19, letterSpacing: 1 },
   pressed: { transform: [{ translateX: Pixel.shadow }, { translateY: Pixel.shadow }], boxShadow: 'none' },
   navRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
