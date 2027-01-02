@@ -1,0 +1,36 @@
+namespace pixplay
+
+pub const TABS: [str; 4] = ["Shows", "Movies", "Anime", "Sports"]
+
+@derive(Copy, Eq) pub enum Msg { Open(u64) }
+@derive(Copy) pub struct State { pub tab: u64 = 0 }
+
+pub fn draw(s: State, mut v: ui.View<Msg>) {
+    let t = ui.Theme.dark()
+    let root = v.style(ui.Style { bg: .Some(t.bg), pad: ui.Insets.all(28.0) })
+    let title = v.style(ui.Style { font: ui.Font.sized(28.0, ui.FACE_SEMIBOLD) })
+    v.col("root", ui.Box { h: .Fill, gap: 20.0, style: root }) { mut v =>
+        v.text("title", "PixPlay", title)
+        v.row("tabs", ui.Box { gap: 8.0 }) { mut v =>
+            for i in 0..4u64 { v.button(TABS[i], TABS[i], .Open(i)) }
+        }
+        v.text("page", TABS[s.tab], title)
+    }
+}
+
+pub fn on(mut s: State, move msg: Msg, move cmds: ui.Cmds<Msg>) -> ui.Cmds<Msg> {
+    match msg {
+        .Open(i) => s.tab = i
+    }
+    move cmds
+}
+
+pub fn main() -> u8 {
+    provide { ui.WindowHost } { ui.run("PixPlay", 1280.0, 800.0, State {}, draw, on) }
+}
+
+test "a tab button opens its page" {
+    let s = State {}
+    let _ = on(mut s, .Open(2), ui.Cmds<Msg>.new())
+    assert s.tab == 2
+}
